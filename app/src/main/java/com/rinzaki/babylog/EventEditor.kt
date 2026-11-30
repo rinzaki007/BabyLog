@@ -2,6 +2,16 @@ package com.rinzaki.babylog
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -136,10 +146,10 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
                         ) {
                             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("奶量", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                                // Most everyday baby bottles top out around 300 ml. Keep larger
-                                // existing/preferred values editable without silently truncating them.
+                                // Keep the familiar 300 ml range while preserving any larger
+                                // existing/preferred amount instead of silently truncating it.
                                 val selectedMilkMl = amountText.toIntOrNull()?.coerceAtLeast(5) ?: 120
-                                val milkSliderMax = maxOf(300, (((selectedMilkMl.toLong() + 4L) / 5L) * 5L).coerceAtMost(Int.MAX_VALUE.toLong() - 4L).toInt())
+                                val milkAdjustMax = maxOf(300, (((selectedMilkMl.toLong() + 4L) / 5L) * 5L).coerceAtMost(Int.MAX_VALUE.toLong() - 4L).toInt())
                                 Row(verticalAlignment = Alignment.Bottom) {
                                     Text(if (feedingMethod == "母乳") "奶量（可选）" else "本次奶量", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                                     Text("$selectedMilkMl ml", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
@@ -149,23 +159,38 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
                                     options = listOf("30", "60", "90", "120", "150", "180", "210", "240").map { "$it ml" },
                                     selected = "$selectedMilkMl ml"
                                 ) { selected -> amountText = selected.removeSuffix(" ml") }
-                                Slider(
-                                    value = selectedMilkMl.toFloat(),
-                                    onValueChange = { amountText = snapSliderValue(it, 5, milkSliderMax, 5).toString() },
-                                    valueRange = 5f..milkSliderMax.toFloat(),
-                                    steps = discreteSliderStepCount(5, milkSliderMax, 5)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    MilkAdjustButton(
+                                        symbol = "−",
+                                        description = "减少",
+                                        delta = -1,
+                                        enabled = selectedMilkMl > 5,
+                                        onAdjust = { delta -> amountText = adjustMilkAmount(selectedMilkMl, delta, milkAdjustMax).toString() },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    MilkAdjustButton(
+                                        symbol = "+",
+                                        description = "增加",
+                                        delta = 1,
+                                        enabled = selectedMilkMl < milkAdjustMax,
+                                        onAdjust = { delta -> amountText = adjustMilkAmount(selectedMilkMl, delta, milkAdjustMax).toString() },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                                Text(
+                                    "短按调整 1 ml · 长按连续调整 5 ml",
+                                    modifier = Modifier.fillMaxWidth(),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                                SliderRuler(selectedMilkMl, 5, milkSliderMax, 5)
-                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                    Text("每格 5 ml · 常用上限 300 ml", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-                                    TextButton(onClick = { amountText = (selectedMilkMl - 1).coerceAtLeast(5).toString() }) { Text("−1") }
-                                    TextButton(onClick = { amountText = (selectedMilkMl + 1).coerceAtMost(milkSliderMax).toString() }) { Text("+1") }
-                                }
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text("5 ml", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    Text("$milkSliderMax ml", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                Text(if (feedingMethod == "母乳") "亲喂可不填写奶量；瓶喂母乳可滑动设置。" else "滑动按 5 ml 刻度吸附，也可用 ±1 ml 微调。", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(
+                                    if (feedingMethod == "母乳") "亲喂可不填写奶量；瓶喂母乳可按需调整。" else "奶量范围 5–${milkAdjustMax} ml，支持逐毫升精细调整。",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                         }
                         if (feedingMethod != "配方奶") {
@@ -610,6 +635,12 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
 
 
 
+internal fun adjustMilkAmount(current: Int, delta: Int, maximum: Int): Int {
+    require(maximum >= 5)
+    return (current.toLong() + delta.toLong()).coerceIn(5L, maximum.toLong()).toInt()
+}
+
+// Shared by the sleep-duration editor; feeding now uses dedicated press controls.
 internal fun discreteSliderStepCount(min: Int, max: Int, step: Int): Int {
     require(step > 0 && max > min && (max - min) % step == 0)
     return ((max - min) / step - 1).coerceAtLeast(0)
@@ -655,6 +686,69 @@ private fun SliderRuler(value: Int, min: Int, max: Int, step: Int) {
                     fontWeight = if (index == 2) FontWeight.Bold else FontWeight.Normal
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun MilkAdjustButton(
+    symbol: String,
+    description: String,
+    delta: Int,
+    enabled: Boolean,
+    onAdjust: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val latestOnAdjust = rememberUpdatedState(onAdjust)
+    val longPressTimeout = androidx.compose.ui.platform.LocalViewConfiguration.current.longPressTimeoutMillis
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier
+            .height(54.dp)
+            .semantics {
+                role = Role.Button
+                onClick {
+                    if (enabled) latestOnAdjust.value(delta)
+                    enabled
+                }
+            }
+            .pointerInput(delta, enabled) {
+                detectTapGestures(
+                    onPress = {
+                        if (enabled) {
+                            coroutineScope {
+                                var longPressed = false
+                                val repeatJob = launch {
+                                    delay(longPressTimeout)
+                                    longPressed = true
+                                    while (isActive) {
+                                        latestOnAdjust.value(delta * 5)
+                                        delay(150L)
+                                    }
+                                }
+                                val released = tryAwaitRelease()
+                                repeatJob.cancel()
+                                if (released && !longPressed) {
+                                    latestOnAdjust.value(delta)
+                                }
+                            }
+                        }
+                    }
+                )
+            },
+        shape = RoundedCornerShape(14.dp),
+        color = if (enabled) colors.secondaryContainer else colors.surfaceVariant.copy(alpha = 0.45f),
+        contentColor = if (enabled) colors.onSecondaryContainer else colors.onSurfaceVariant.copy(alpha = 0.55f),
+        tonalElevation = if (enabled) 1.dp else 0.dp
+    ) {
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(symbol, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Medium)
+            Spacer(Modifier.width(8.dp))
+            Text(description, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
         }
     }
 }
