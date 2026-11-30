@@ -852,6 +852,9 @@ private fun BabyLogApp(dao: BabyLogDao) {
             }
         }
 
+    BabyLogTheme(style = selectedTheme) {
+        NasUpdatePrompt()
+
         if (deletingEvent != null) {
         val target = deletingEvent!!
         AlertDialog(
@@ -1030,6 +1033,7 @@ private fun BabyLogApp(dao: BabyLogDao) {
                 }
             }
         }
+    }
     }
     }
 }
