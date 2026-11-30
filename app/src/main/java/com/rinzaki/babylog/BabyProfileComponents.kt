@@ -156,7 +156,7 @@ private fun Avatar(uri: String?, size: Int) {
 internal fun BabyProfileCard(baby: BabyEntity, onEdit: () -> Unit) {
     val birthDate = java.time.Instant.ofEpochMilli(baby.birthTime).atZone(ZoneId.systemDefault()).toLocalDate()
     val today = LocalDate.now()
-    val days = java.time.temporal.ChronoUnit.DAYS.between(birthDate, today).coerceAtLeast(0) + 1
+    val days = birthCalendarDayNumber(baby.birthTime, today, ZoneId.systemDefault())
     val months = java.time.temporal.ChronoUnit.MONTHS.between(birthDate, today).coerceAtLeast(0)
     val ageText = if (months < 1) "第 $days 天" else "$months 个月"
     Card(
