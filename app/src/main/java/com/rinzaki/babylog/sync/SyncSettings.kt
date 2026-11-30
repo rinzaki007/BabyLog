@@ -193,6 +193,27 @@ fun SyncSettingsDialog(dao: BabyLogDao, onDismiss: () -> Unit) {
                 val familyId = linkedFamilies.getJSONObject(0).getString("id")
                 val username = profile.optString("username", accountIdentifier.trim())
 
+                // A blank token does not necessarily mean this device has no prior
+                // family: Android Keystore changes can make an existing encrypted
+                // token unreadable. Guard the identity transition before replacing
+                // the saved session, so queued records cannot be silently stranded
+                // under a new account or sent to another NAS.
+                val cloudOnlyPhotoCount = dao.getAllPhotos().count {
+                    it.deletedAt == null && !it.originalOnDevice && it.syncStatus == "SYNCED"
+                }
+                val pendingOperationCount = dao.pendingOperationCount()
+                val existingConflicts = dao.conflictOperations()
+                val switchBlockReason = syncSessionSwitchBlockReason(
+                    currentServer = SyncPreferences.server(context),
+                    currentFamilyId = SyncPreferences.familyId(context),
+                    targetServer = base,
+                    targetFamilyId = familyId,
+                    cloudOnlyPhotoCount = cloudOnlyPhotoCount,
+                    pendingCount = pendingOperationCount,
+                    conflictReasons = existingConflicts.map { it.error }
+                )
+                require(switchBlockReason == null) { switchBlockReason.orEmpty() }
+
                 // Commit the validated session before changing local ownership. If
                 // the process stops during first-link queue preparation, the worker
                 // can resume it under this same family session on its next run.
