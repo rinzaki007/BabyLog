@@ -175,6 +175,7 @@ internal fun AppSettingsDialog(
                     TextButton(onClick = onDismiss) { Text("完成") }
                 }
                 AppearanceSettingsCard(selectedStyle = selectedStyle, onSelectStyle = onSelectStyle)
+                AppUpdateSection()
                 MoreDataManagementCard(serverConfigured = serverConfigured, onOpenDataManagement = onOpenDataManagement)
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     MoreSectionHeader(
