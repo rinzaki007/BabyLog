@@ -16,6 +16,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.rinzaki.babylog.sync.SyncPreferences
 import androidx.core.content.pm.PackageInfoCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -296,6 +298,106 @@ private object BabyUpdater {
         })
     }
 }
+@Composable
+internal fun NasUpdatePrompt() {
+    val context = LocalContext.current.applicationContext
+    val scope = rememberCoroutineScope()
+    val current = remember { BabyUpdater.currentVersion(context) }
+    var release by remember { mutableStateOf<BabyRelease?>(null) }
+    var downloading by remember { mutableStateOf(false) }
+    var checking by remember { mutableStateOf(false) }
+    var downloaded by remember { mutableStateOf<File?>(null) }
+    var progress by remember { mutableFloatStateOf(0f) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    // Check whenever the app enters the foreground. This is deliberately NAS-only:
+    // public GitHub releases never trigger the automatic in-app reminder.
+    LifecycleEventEffect(Lifecycle.Event.ON_START) {
+        if (!checking && !downloading) {
+            checking = true
+            scope.launch {
+                try {
+                    val (nasRelease, _) = BabyUpdater.checkNas(context)
+                    if (nasRelease != null && BabyUpdater.newer(nasRelease, current)) {
+                        release = nasRelease
+                    }
+                } finally {
+                    checking = false
+                }
+            }
+        }
+    }
+
+    val target = release ?: return
+    AlertDialog(
+        onDismissRequest = { if (!downloading) release = null },
+        title = { Text("发现内网新版本") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("NAS 已发布 BabyLog v${target.version}，当前版本为 v${current.name}。")
+                Text(target.notes.take(480), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (downloading) {
+                    LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+                    Text("正在下载内网安装包… ${(progress * 100).toInt()}%",
+                        style = MaterialTheme.typography.labelSmall)
+                }
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall) }
+                Text("仅检测已配置的 NAS 更新源，不会因 GitHub 公网发布而弹窗。安装前仍会由 Android 系统确认。",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+        confirmButton = {
+            Button(
+                enabled = !downloading,
+                onClick = {
+                    val apk = downloaded
+                    if (apk != null) {
+                        if (Build.VERSION.SDK_INT >= 26 && !context.packageManager.canRequestPackageInstalls()) {
+                            context.startActivity(
+                                Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                    Uri.parse("package:${context.packageName}"))
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                            error = "请允许 BabyLog 安装应用后，返回此处再次点击“安装更新”。"
+                        } else {
+                            runCatching { BabyUpdater.install(context, apk) }
+                                .onSuccess { release = null }
+                                .onFailure { error = it.message ?: "无法启动系统安装器，请稍后重试" }
+                        }
+                    } else {
+                        scope.launch {
+                            downloading = true
+                            progress = 0f
+                            error = null
+                            try {
+                                downloaded = BabyUpdater.download(context, target) { progress = it }
+                            } catch (failure: Exception) {
+                                error = failure.message ?: "下载内网安装包失败，请稍后重试"
+                            } finally {
+                                downloading = false
+                            }
+                        }
+                    }
+                }
+            ) {
+                Text(
+                    when {
+                        downloading -> "下载中…"
+                        downloaded != null -> "安装更新"
+                        else -> "下载更新"
+                    }
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(enabled = !downloading, onClick = { release = null }) { Text("稍后") }
+        }
+    )
+}
+
 @Composable
 internal fun AppUpdateSection() {
     val context = LocalContext.current

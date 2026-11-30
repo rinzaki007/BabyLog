@@ -45,3 +45,19 @@ internal fun growthMeasurementAgeLabel(
         else -> "${months}个月${days}天"
     }
 }
+
+
+/**
+ * Returns the ordinal calendar day of life: the birth date is day 1,
+ * regardless of the time of birth. This is intentionally different from
+ * completed 24-hour periods used by elapsed-age calculations.
+ */
+internal fun birthCalendarDayNumber(
+    birthTime: Long,
+    referenceDate: LocalDate,
+    zone: ZoneId = ZoneId.systemDefault()
+): Long {
+    val birthDate = Instant.ofEpochMilli(birthTime).atZone(zone).toLocalDate()
+    if (referenceDate.isBefore(birthDate)) return 0L
+    return ChronoUnit.DAYS.between(birthDate, referenceDate) + 1L
+}
