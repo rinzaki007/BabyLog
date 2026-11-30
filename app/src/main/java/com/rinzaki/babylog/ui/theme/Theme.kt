@@ -56,6 +56,10 @@ internal fun babyLogColorScheme(style: BabyLogThemeStyle): ColorScheme = when (s
         background = Color(0xFFFFF9F4), onBackground = Color(0xFF352E2A),
         surface = Color(0xFFFFFEFC), onSurface = Color(0xFF352E2A),
         surfaceVariant = Color(0xFFF3EBE4), onSurfaceVariant = Color(0xFF71655D),
+        surfaceDim = Color(0xFFE8DDD5), surfaceBright = Color(0xFFFFFEFC),
+        surfaceContainerLowest = Color(0xFFFFFFFF), surfaceContainerLow = Color(0xFFFFF9F4),
+        surfaceContainer = Color(0xFFF8F0E9), surfaceContainerHigh = Color(0xFFF3EBE4),
+        surfaceContainerHighest = Color(0xFFECE3DC), surfaceTint = Color(0xFF945C4F),
         outline = Color(0xFF8E7E73), outlineVariant = Color(0xFFECE3DC)
     )
 
@@ -69,6 +73,10 @@ internal fun babyLogColorScheme(style: BabyLogThemeStyle): ColorScheme = when (s
         background = Color(0xFFFFF7E9), onBackground = Color(0xFF493729),
         surface = Color(0xFFFFFCF4), onSurface = Color(0xFF493729),
         surfaceVariant = Color(0xFFF3E6D1), onSurfaceVariant = Color(0xFF735F4C),
+        surfaceDim = Color(0xFFE8DCCB), surfaceBright = Color(0xFFFFFCF4),
+        surfaceContainerLowest = Color(0xFFFFFFFF), surfaceContainerLow = Color(0xFFFFF9EF),
+        surfaceContainer = Color(0xFFF8EEDC), surfaceContainerHigh = Color(0xFFF3E6D1),
+        surfaceContainerHighest = Color(0xFFEADBC6), surfaceTint = Color(0xFF8A5A3A),
         outline = Color(0xFF8A745E), outlineVariant = Color(0xFFE9D9C2)
     )
 
@@ -82,6 +90,10 @@ internal fun babyLogColorScheme(style: BabyLogThemeStyle): ColorScheme = when (s
         background = Color(0xFFF2F7F2), onBackground = Color(0xFF2F4038),
         surface = Color(0xFFFCFEFA), onSurface = Color(0xFF2F4038),
         surfaceVariant = Color(0xFFE5EEE7), onSurfaceVariant = Color(0xFF5E6E64),
+        surfaceDim = Color(0xFFD8E2D9), surfaceBright = Color(0xFFFCFEFA),
+        surfaceContainerLowest = Color(0xFFFFFFFF), surfaceContainerLow = Color(0xFFF7FAF6),
+        surfaceContainer = Color(0xFFEDF3ED), surfaceContainerHigh = Color(0xFFE5EEE7),
+        surfaceContainerHighest = Color(0xFFDCE8DE), surfaceTint = Color(0xFF4F7063),
         outline = Color(0xFF75857A), outlineVariant = Color(0xFFD8E3DA)
     )
 }
