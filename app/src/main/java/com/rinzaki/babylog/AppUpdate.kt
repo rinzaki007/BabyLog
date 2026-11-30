@@ -306,6 +306,7 @@ internal fun NasUpdatePrompt() {
     var release by remember { mutableStateOf<BabyRelease?>(null) }
     var downloading by remember { mutableStateOf(false) }
     var checking by remember { mutableStateOf(false) }
+    var downloaded by remember { mutableStateOf<File?>(null) }
     var progress by remember { mutableFloatStateOf(0f) }
     var error by remember { mutableStateOf<String?>(null) }
 
@@ -352,22 +353,44 @@ internal fun NasUpdatePrompt() {
             Button(
                 enabled = !downloading,
                 onClick = {
-                    scope.launch {
-                        downloading = true
-                        progress = 0f
-                        error = null
-                        try {
-                            val apk = BabyUpdater.download(context, target) { progress = it }
-                            BabyUpdater.install(context, apk)
-                            release = null
-                        } catch (failure: Exception) {
-                            error = failure.message ?: "下载或启动安装失败，请稍后重试"
-                        } finally {
-                            downloading = false
+                    val apk = downloaded
+                    if (apk != null) {
+                        if (Build.VERSION.SDK_INT >= 26 && !context.packageManager.canRequestPackageInstalls()) {
+                            context.startActivity(
+                                Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                    Uri.parse("package:${context.packageName}"))
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                            error = "请允许 BabyLog 安装应用后，返回此处再次点击“安装更新”。"
+                        } else {
+                            runCatching { BabyUpdater.install(context, apk) }
+                                .onSuccess { release = null }
+                                .onFailure { error = it.message ?: "无法启动系统安装器，请稍后重试" }
+                        }
+                    } else {
+                        scope.launch {
+                            downloading = true
+                            progress = 0f
+                            error = null
+                            try {
+                                downloaded = BabyUpdater.download(context, target) { progress = it }
+                            } catch (failure: Exception) {
+                                error = failure.message ?: "下载内网安装包失败，请稍后重试"
+                            } finally {
+                                downloading = false
+                            }
                         }
                     }
                 }
-            ) { Text(if (downloading) "下载中…" else "下载并安装") }
+            ) {
+                Text(
+                    when {
+                        downloading -> "下载中…"
+                        downloaded != null -> "安装更新"
+                        else -> "下载更新"
+                    }
+                )
+            }
         },
         dismissButton = {
             TextButton(enabled = !downloading, onClick = { release = null }) { Text("稍后") }
