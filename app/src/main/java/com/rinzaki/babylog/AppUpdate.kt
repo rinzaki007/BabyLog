@@ -297,6 +297,73 @@ private object BabyUpdater {
     }
 }
 @Composable
+internal fun NasUpdatePrompt() {
+    val context = LocalContext.current.applicationContext
+    val scope = rememberCoroutineScope()
+    val current = remember { BabyUpdater.currentVersion(context) }
+    var release by remember { mutableStateOf<BabyRelease?>(null) }
+    var downloading by remember { mutableStateOf(false) }
+    var progress by remember { mutableFloatStateOf(0f) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    // Automatic startup checks are deliberately NAS-only. Public GitHub releases
+    // remain available through the manual update screen and never trigger this dialog.
+    LaunchedEffect(Unit) {
+        val (nasRelease, _) = BabyUpdater.checkNas(context)
+        if (nasRelease != null && BabyUpdater.newer(nasRelease, current)) {
+            release = nasRelease
+        }
+    }
+
+    val target = release ?: return
+    AlertDialog(
+        onDismissRequest = { if (!downloading) release = null },
+        title = { Text("发现内网新版本") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("NAS 已发布 BabyLog v${target.version}，当前版本为 v${current.name}。")
+                Text(target.notes.take(480), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (downloading) {
+                    LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+                    Text("正在下载内网安装包… ${(progress * 100).toInt()}%",
+                        style = MaterialTheme.typography.labelSmall)
+                }
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall) }
+                Text("仅检测已配置的 NAS 更新源，不会因 GitHub 公网发布而弹窗。安装前仍会由 Android 系统确认。",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+        confirmButton = {
+            Button(
+                enabled = !downloading,
+                onClick = {
+                    scope.launch {
+                        downloading = true
+                        progress = 0f
+                        error = null
+                        try {
+                            val apk = BabyUpdater.download(context, target) { progress = it }
+                            BabyUpdater.install(context, apk)
+                            release = null
+                        } catch (failure: Exception) {
+                            error = failure.message ?: "下载或启动安装失败，请稍后重试"
+                        } finally {
+                            downloading = false
+                        }
+                    }
+                }
+            ) { Text(if (downloading) "下载中…" else "下载并安装") }
+        },
+        dismissButton = {
+            TextButton(enabled = !downloading, onClick = { release = null }) { Text("稍后") }
+        }
+    )
+}
+
+@Composable
 internal fun AppUpdateSection() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
