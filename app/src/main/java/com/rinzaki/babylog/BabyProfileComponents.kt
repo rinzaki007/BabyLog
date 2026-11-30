@@ -4,6 +4,20 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import android.graphics.Bitmap
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -43,9 +57,14 @@ internal fun BabyProfileEditor(
     var error by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
     var showBirthDatePicker by remember { mutableStateOf(false) }
+    var showAvatarCrop by remember { mutableStateOf(false) }
+    var cropSource by remember(existing?.id) { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) avatar = uri.toString()
+        if (uri != null) {
+            cropSource = uri.toString()
+            showAvatarCrop = true
+        }
     }
     Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
@@ -56,9 +75,17 @@ internal fun BabyProfileEditor(
                     Text("宝宝头像", fontWeight = FontWeight.SemiBold)
                     Text("选择一张照片作为档案头像", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                OutlinedButton(onClick = {
-                    picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                }) { Text("从相册选择") }
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    OutlinedButton(onClick = {
+                        picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    }) { Text("从相册选择") }
+                    if (!avatar.isNullOrBlank()) {
+                        TextButton(onClick = {
+                            cropSource = avatar
+                            showAvatarCrop = true
+                        }) { Text("调整裁剪") }
+                    }
+                }
             }
             OutlinedTextField(name, { name = it.take(30) }, Modifier.fillMaxWidth(), label = { Text("宝宝昵称") }, singleLine = true)
             Text("性别", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
@@ -96,6 +123,23 @@ internal fun BabyProfileEditor(
             }, enabled = !saving, modifier = Modifier.fillMaxWidth()) { Text(if (saving) "保存中…" else "保存档案") }
         }
     }
+    if (showAvatarCrop && !cropSource.isNullOrBlank()) {
+        AvatarCropDialog(
+            source = cropSource!!,
+            onDismiss = { showAvatarCrop = false },
+            onConfirm = { cropped ->
+                val temp = File(context.cacheDir, "baby-avatar-crop-${System.currentTimeMillis()}.jpg")
+                temp.outputStream().use { output ->
+                    if (!cropped.compress(Bitmap.CompressFormat.JPEG, 92, output)) {
+                        throw java.io.IOException("头像裁剪保存失败")
+                    }
+                }
+                avatar = temp.absolutePath
+                cropped.recycle()
+                showAvatarCrop = false
+            }
+        )
+    }
     if (showBirthDatePicker) DateTimeOptionDialog(
         initial = birthDate.atStartOfDay(), includeTime = false,
         onDismiss = { showBirthDatePicker = false },
@@ -105,9 +149,19 @@ internal fun BabyProfileEditor(
 
 internal suspend fun persistBabyAvatar(context: android.content.Context, source: String?, babyId: String): String? {
     if (source.isNullOrBlank()) return null
+    val directory = File(context.filesDir, "baby_avatars").apply { mkdirs() }
+    val destination = File(directory, "$babyId.jpg")
     val existing = File(source)
-    if (existing.isFile) return existing.absolutePath
-    val parsed = runCatching { android.net.Uri.parse(source) }.getOrNull() ?: return null
+    if (existing.isFile) {
+        if (runCatching { existing.canonicalFile == destination.canonicalFile }.getOrDefault(false)) {
+            return existing.absolutePath
+        }
+        return withContext(Dispatchers.IO) {
+            existing.inputStream().use { input -> destination.outputStream().use { output -> input.copyTo(output) } }
+            destination.absolutePath
+        }
+    }
+    val parsed = runCatching { Uri.parse(source) }.getOrNull() ?: return null
     val bitmap = withContext(Dispatchers.IO) {
         runCatching {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -124,8 +178,6 @@ internal suspend fun persistBabyAvatar(context: android.content.Context, source:
         }.getOrNull()
     } ?: return null
     return withContext(Dispatchers.IO) {
-        val directory = File(context.filesDir, "baby_avatars").apply { mkdirs() }
-        val destination = File(directory, "$babyId.jpg")
         destination.outputStream().use { output ->
             if (!bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 88, output)) {
                 throw java.io.IOException("头像压缩失败")
@@ -133,6 +185,126 @@ internal suspend fun persistBabyAvatar(context: android.content.Context, source:
         }
         bitmap.recycle()
         destination.absolutePath
+    }
+}
+
+@Composable
+private fun AvatarCropDialog(
+    source: String,
+    onDismiss: () -> Unit,
+    onConfirm: (Bitmap) -> Unit
+) {
+    val context = LocalContext.current
+    var bitmap by remember(source) { mutableStateOf<Bitmap?>(null) }
+    var loadError by remember(source) { mutableStateOf<String?>(null) }
+    var scale by remember(source) { mutableFloatStateOf(1f) }
+    var offset by remember(source) { mutableStateOf(Offset.Zero) }
+    var viewport by remember(source) { mutableStateOf(IntSize.Zero) }
+
+    LaunchedEffect(source) {
+        bitmap = withContext(Dispatchers.IO) {
+            runCatching {
+                val file = File(source)
+                if (file.isFile) {
+                    BitmapFactory.decodeFile(source)
+                } else {
+                    context.contentResolver.openInputStream(Uri.parse(source))?.use {
+                        BitmapFactory.decodeStream(it)
+                    }
+                }
+            }.getOrNull()
+        }
+        if (bitmap == null) loadError = "无法读取这张照片，请换一张图片试试。"
+    }
+
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(0.92f),
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surface
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text("调整宝宝头像", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(
+                    "拖动照片调整位置，双指缩放；圆形区域就是头像中显示的范围。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Box(
+                    modifier = Modifier.size(280.dp).onSizeChanged { viewport = it },
+                    contentAlignment = Alignment.Center
+                ) {
+                    val image = bitmap
+                    if (image != null) {
+                        Image(
+                            bitmap = image.asImageBitmap(),
+                            contentDescription = "头像裁剪预览",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                                .graphicsLayer {
+                                    scaleX = scale
+                                    scaleY = scale
+                                    translationX = offset.x
+                                    translationY = offset.y
+                                }
+                                .clip(CircleShape)
+                                .pointerInput(image, viewport) {
+                                    detectTransformGestures { _, pan, zoom, _ ->
+                                        val nextScale = (scale * zoom).coerceIn(1f, 4f)
+                                        val baseScale = maxOf(
+                                            viewport.width.toFloat() / image.width,
+                                            viewport.height.toFloat() / image.height
+                                        )
+                                        val displayedWidth = image.width * baseScale * nextScale
+                                        val displayedHeight = image.height * baseScale * nextScale
+                                        val maxX = ((displayedWidth - viewport.width) / 2f).coerceAtLeast(0f)
+                                        val maxY = ((displayedHeight - viewport.height) / 2f).coerceAtLeast(0f)
+                                        scale = nextScale
+                                        offset = Offset(
+                                            (offset.x + pan.x).coerceIn(-maxX, maxX),
+                                            (offset.y + pan.y).coerceIn(-maxY, maxY)
+                                        )
+                                    }
+                                }
+                        )
+                        Box(Modifier.fillMaxSize().border(2.dp, Color.White, CircleShape))
+                    } else if (loadError == null) {
+                        CircularProgressIndicator()
+                    } else {
+                        Text(loadError ?: "照片加载失败", color = MaterialTheme.colorScheme.error)
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton(onClick = { scale = 1f; offset = Offset.Zero }, enabled = bitmap != null) {
+                        Text("重置")
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = onDismiss) { Text("取消") }
+                        Button(
+                            enabled = bitmap != null && viewport.width > 0 && viewport.height > 0,
+                            onClick = {
+                                val image = bitmap ?: return@Button
+                                val factor = maxOf(
+                                    viewport.width.toFloat() / image.width,
+                                    viewport.height.toFloat() / image.height
+                                ) * scale
+                                val side = (viewport.width / factor).toInt()
+                                    .coerceIn(1, minOf(image.width, image.height))
+                                val centerX = image.width / 2f - offset.x / factor
+                                val centerY = image.height / 2f - offset.y / factor
+                                val left = (centerX - side / 2f).toInt().coerceIn(0, image.width - side)
+                                val top = (centerY - side / 2f).toInt().coerceIn(0, image.height - side)
+                                onConfirm(Bitmap.createBitmap(image, left, top, side, side))
+                            }
+                        ) { Text("使用此头像") }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -147,7 +319,8 @@ private fun Avatar(uri: String?, size: Int) {
         }
     }
     Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.size(size.dp)) {
-        if (bitmap != null) Image(bitmap!!.asImageBitmap(), contentDescription = "宝宝头像", modifier = Modifier.fillMaxSize())
+        if (bitmap != null) Image(bitmap!!.asImageBitmap(), contentDescription = "宝宝头像",
+            modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         else Box(contentAlignment = Alignment.Center) { Text("👶", style = MaterialTheme.typography.headlineMedium) }
     }
 }
