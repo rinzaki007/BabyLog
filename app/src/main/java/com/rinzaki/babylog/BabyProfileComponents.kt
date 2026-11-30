@@ -128,15 +128,22 @@ internal fun BabyProfileEditor(
             source = cropSource!!,
             onDismiss = { showAvatarCrop = false },
             onConfirm = { cropped ->
-                val temp = File(context.cacheDir, "baby-avatar-crop-${System.currentTimeMillis()}.jpg")
-                temp.outputStream().use { output ->
-                    if (!cropped.compress(Bitmap.CompressFormat.JPEG, 92, output)) {
-                        throw java.io.IOException("头像裁剪保存失败")
+                val savedPath = runCatching {
+                    val temp = File(context.cacheDir, "baby-avatar-crop-${System.currentTimeMillis()}.jpg")
+                    temp.outputStream().use { output ->
+                        if (!cropped.compress(Bitmap.CompressFormat.JPEG, 92, output)) {
+                            throw java.io.IOException("头像裁剪保存失败")
+                        }
                     }
+                    temp.absolutePath
+                }.getOrNull()
+                if (savedPath != null) {
+                    avatar = savedPath
+                    showAvatarCrop = false
+                } else {
+                    error = "头像裁剪保存失败，请重试。"
                 }
-                avatar = temp.absolutePath
                 cropped.recycle()
-                showAvatarCrop = false
             }
         )
     }
