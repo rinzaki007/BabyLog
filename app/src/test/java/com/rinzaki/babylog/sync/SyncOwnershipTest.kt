@@ -1,6 +1,8 @@
 package com.rinzaki.babylog.sync
 
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -26,6 +28,72 @@ class SyncOwnershipTest {
             canSwitchAccountWithConflicts(
                 0,
                 listOf(FAMILY_OWNERSHIP_CONFLICT_REASON, "HTTP 409: version conflict")
+            )
+        )
+    }
+
+    @Test
+    fun reauthenticationIntoTheSameFamilyKeepsItsExistingQueueUsable() {
+        assertEquals(
+            null,
+            syncSessionSwitchBlockReason(
+                "https://nas.example.com/",
+                "family-a",
+                "https://nas.example.com",
+                "family-a",
+                cloudOnlyPhotoCount = 2,
+                pendingCount = 4,
+                conflictReasons = listOf("HTTP 409: version conflict")
+            )
+        )
+    }
+
+    @Test
+    fun changingFamilyOrServerRequiresSafeLocalQueueAndPhotoState() {
+        val oldServer = "https://nas.example.com"
+        assertNotNull(syncSessionSwitchBlockReason(
+            oldServer, "family-a", oldServer, "family-b",
+            cloudOnlyPhotoCount = 0, pendingCount = 1, conflictReasons = emptyList()
+        ))
+        assertNotNull(syncSessionSwitchBlockReason(
+            oldServer, "family-a", oldServer, "family-b",
+            cloudOnlyPhotoCount = 1, pendingCount = 0, conflictReasons = emptyList()
+        ))
+        assertNotNull(syncSessionSwitchBlockReason(
+            oldServer, "family-a", oldServer, "family-b",
+            cloudOnlyPhotoCount = 0, pendingCount = 0,
+            conflictReasons = listOf("HTTP 409: version conflict")
+        ))
+        assertNotNull(syncSessionSwitchBlockReason(
+            oldServer, "family-a", "https://other-nas.example.com", "family-a",
+            cloudOnlyPhotoCount = 0, pendingCount = 1, conflictReasons = emptyList()
+        ))
+    }
+
+    @Test
+    fun firstLoginAndFamilyOwnershipQuarantineCanProceedWithoutPendingWrites() {
+        assertEquals(
+            null,
+            syncSessionSwitchBlockReason(
+                "https://nas.example.com",
+                "",
+                "https://nas.example.com",
+                "family-a",
+                cloudOnlyPhotoCount = 0,
+                pendingCount = 0,
+                conflictReasons = listOf(FAMILY_OWNERSHIP_CONFLICT_REASON)
+            )
+        )
+        assertEquals(
+            null,
+            syncSessionSwitchBlockReason(
+                "https://nas.example.com",
+                "family-a",
+                "https://nas.example.com",
+                "family-b",
+                cloudOnlyPhotoCount = 0,
+                pendingCount = 0,
+                conflictReasons = listOf(FAMILY_OWNERSHIP_CONFLICT_REASON)
             )
         )
     }
