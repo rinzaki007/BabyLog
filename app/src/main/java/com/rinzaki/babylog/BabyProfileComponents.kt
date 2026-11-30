@@ -208,6 +208,10 @@ private fun AvatarCropDialog(
     var offset by remember(source) { mutableStateOf(Offset.Zero) }
     var viewport by remember(source) { mutableStateOf(IntSize.Zero) }
 
+    DisposableEffect(bitmap) {
+        onDispose { bitmap?.recycle() }
+    }
+
     LaunchedEffect(source) {
         bitmap = withContext(Dispatchers.IO) {
             runCatching {
