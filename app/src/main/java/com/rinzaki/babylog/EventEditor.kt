@@ -663,17 +663,21 @@ private fun MilkAdjustButton(
                 detectTapGestures(
                     onPress = {
                         if (enabled) {
-                            latestOnAdjust.value(delta)
                             coroutineScope {
+                                var longPressed = false
                                 val repeatJob = launch {
                                     delay(longPressTimeout)
+                                    longPressed = true
                                     while (isActive) {
                                         latestOnAdjust.value(delta * 5)
                                         delay(150L)
                                     }
                                 }
-                                tryAwaitRelease()
+                                val released = tryAwaitRelease()
                                 repeatJob.cancel()
+                                if (released && !longPressed) {
+                                    latestOnAdjust.value(delta)
+                                }
                             }
                         }
                     }
