@@ -205,11 +205,28 @@ private fun AvatarCropDialog(
         bitmap = withContext(Dispatchers.IO) {
             runCatching {
                 val file = File(source)
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 if (file.isFile) {
-                    BitmapFactory.decodeFile(source)
+                    BitmapFactory.decodeFile(source, bounds)
                 } else {
                     context.contentResolver.openInputStream(Uri.parse(source))?.use {
-                        BitmapFactory.decodeStream(it)
+                        BitmapFactory.decodeStream(it, null, bounds)
+                    }
+                }
+                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching null
+                var sampleSize = 1
+                while (bounds.outWidth / sampleSize > 2048 || bounds.outHeight / sampleSize > 2048) {
+                    sampleSize *= 2
+                }
+                val options = BitmapFactory.Options().apply {
+                    inSampleSize = sampleSize
+                    inPreferredConfig = Bitmap.Config.ARGB_8888
+                }
+                if (file.isFile) {
+                    BitmapFactory.decodeFile(source, options)
+                } else {
+                    context.contentResolver.openInputStream(Uri.parse(source))?.use {
+                        BitmapFactory.decodeStream(it, null, options)
                     }
                 }
             }.getOrNull()
@@ -245,13 +262,13 @@ private fun AvatarCropDialog(
                             contentDescription = "头像裁剪预览",
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize()
+                                .clip(CircleShape)
                                 .graphicsLayer {
                                     scaleX = scale
                                     scaleY = scale
                                     translationX = offset.x
                                     translationY = offset.y
                                 }
-                                .clip(CircleShape)
                                 .pointerInput(image, viewport) {
                                     detectTransformGestures { _, pan, zoom, _ ->
                                         val nextScale = (scale * zoom).coerceIn(1f, 4f)
