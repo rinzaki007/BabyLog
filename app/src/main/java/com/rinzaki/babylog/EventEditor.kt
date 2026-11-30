@@ -1,5 +1,6 @@
 package com.rinzaki.babylog
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -18,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -30,6 +32,7 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.roundToInt
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
@@ -635,6 +638,56 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
 internal fun adjustMilkAmount(current: Int, delta: Int, maximum: Int): Int {
     require(maximum >= 5)
     return (current.toLong() + delta.toLong()).coerceIn(5L, maximum.toLong()).toInt()
+}
+
+// Shared by the sleep-duration editor; feeding now uses dedicated press controls.
+internal fun discreteSliderStepCount(min: Int, max: Int, step: Int): Int {
+    require(step > 0 && max > min && (max - min) % step == 0)
+    return ((max - min) / step - 1).coerceAtLeast(0)
+}
+
+internal fun snapSliderValue(value: Float, min: Int, max: Int, step: Int): Int {
+    require(step > 0 && max >= min)
+    val snapped = min + (((value - min) / step).roundToInt() * step)
+    return snapped.coerceIn(min, max)
+}
+
+@Composable
+private fun SliderRuler(value: Int, min: Int, max: Int, step: Int) {
+    val tickColor = MaterialTheme.colorScheme.outlineVariant
+    val activeColor = MaterialTheme.colorScheme.primary
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Canvas(Modifier.fillMaxWidth().height(12.dp)) {
+            val count = ((max - min) / step).coerceAtLeast(1)
+            repeat(count + 1) { index ->
+                val x = size.width * index / count.toFloat()
+                val major = index % 5 == 0
+                drawLine(
+                    color = if (min + index * step == value) activeColor else tickColor,
+                    start = Offset(x, 0f),
+                    end = Offset(x, if (major) size.height else size.height * 0.48f),
+                    strokeWidth = if (min + index * step == value) 2.dp.toPx() else 1.dp.toPx()
+                )
+            }
+        }
+        val labels = listOf(
+            (value - step * 2).coerceAtLeast(min),
+            (value - step).coerceAtLeast(min),
+            value.coerceIn(min, max),
+            (value + step).coerceAtMost(max),
+            (value + step * 2).coerceAtMost(max)
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            labels.forEachIndexed { index, label ->
+                Text(
+                    label.toString(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (index == 2) activeColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = if (index == 2) FontWeight.Bold else FontWeight.Normal
+                )
+            }
+        }
+    }
 }
 
 @Composable
