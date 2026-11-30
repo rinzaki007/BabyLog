@@ -16,6 +16,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.rinzaki.babylog.sync.SyncPreferences
 import androidx.core.content.pm.PackageInfoCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -303,15 +305,25 @@ internal fun NasUpdatePrompt() {
     val current = remember { BabyUpdater.currentVersion(context) }
     var release by remember { mutableStateOf<BabyRelease?>(null) }
     var downloading by remember { mutableStateOf(false) }
+    var checking by remember { mutableStateOf(false) }
     var progress by remember { mutableFloatStateOf(0f) }
     var error by remember { mutableStateOf<String?>(null) }
 
-    // Automatic startup checks are deliberately NAS-only. Public GitHub releases
-    // remain available through the manual update screen and never trigger this dialog.
-    LaunchedEffect(Unit) {
-        val (nasRelease, _) = BabyUpdater.checkNas(context)
-        if (nasRelease != null && BabyUpdater.newer(nasRelease, current)) {
-            release = nasRelease
+    // Check whenever the app enters the foreground. This is deliberately NAS-only:
+    // public GitHub releases never trigger the automatic in-app reminder.
+    LifecycleEventEffect(Lifecycle.Event.ON_START) {
+        if (!checking && !downloading) {
+            checking = true
+            scope.launch {
+                try {
+                    val (nasRelease, _) = BabyUpdater.checkNas(context)
+                    if (nasRelease != null && BabyUpdater.newer(nasRelease, current)) {
+                        release = nasRelease
+                    }
+                } finally {
+                    checking = false
+                }
+            }
         }
     }
 
