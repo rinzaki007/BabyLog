@@ -27,6 +27,16 @@ class GrowthMeasurementAgeTest {
     }
 
     @Test
+    fun countsBirthDateAsDayOneRegardlessOfBirthTime() {
+        val lateBirth = LocalDate.of(2026, 11, 9).atTime(22, 0).atZone(zone).toInstant().toEpochMilli()
+
+        assertEquals(1L, birthCalendarDayNumber(lateBirth, LocalDate.of(2026, 11, 9), zone))
+        assertEquals(2L, birthCalendarDayNumber(lateBirth, LocalDate.of(2026, 11, 10), zone))
+        assertEquals(22L, birthCalendarDayNumber(lateBirth, LocalDate.of(2026, 11, 30), zone))
+        assertEquals(0L, birthCalendarDayNumber(lateBirth, LocalDate.of(2026, 11, 8), zone))
+    }
+
+    @Test
     fun identifiesMeasurementsBeforeBirth() {
         assertEquals("出生前", growthMeasurementAgeLabel(birth, at(LocalDate.of(2026, 1, 14)), zone))
     }
