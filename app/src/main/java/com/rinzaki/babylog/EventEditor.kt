@@ -144,6 +144,11 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
                                     Text(if (feedingMethod == "母乳") "奶量（可选）" else "本次奶量", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                                     Text("$selectedMilkMl ml", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                                 }
+                                Text("快捷奶量 · ml", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                SelectionRow(
+                                    options = listOf("30", "60", "90", "120", "150", "180", "210", "240").map { "$it ml" },
+                                    selected = "$selectedMilkMl ml"
+                                ) { selected -> amountText = selected.removeSuffix(" ml") }
                                 Slider(
                                     value = selectedMilkMl.toFloat(),
                                     onValueChange = { amountText = snapSliderValue(it, 5, milkSliderMax, 5).toString() },
