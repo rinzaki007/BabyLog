@@ -264,4 +264,28 @@ class DailyTrendDataTest {
         assertEquals(null, dailyTrendTappedIndex(10f, 104f, 4f, 0))
     }
 
+    @Test
+    fun recentDailyChartStartsAtBirthInsteadOfShowingPreBirthZeroDays() {
+        val birth = today.minusDays(3).atStartOfDay(zone).toInstant().toEpochMilli()
+        assertEquals(4, dailyTrendVisibleDays(7, birth, today, zone))
+    }
+
+    @Test
+    fun recentDailyChartKeepsFullRangeWhenBabyIsOlderThanTheRange() {
+        val birth = today.minusDays(30).atStartOfDay(zone).toInstant().toEpochMilli()
+        assertEquals(7, dailyTrendVisibleDays(7, birth, today, zone))
+    }
+
+    @Test
+    fun dailyChartFallsBackToRequestedRangeWithoutBirthTime() {
+        assertEquals(30, dailyTrendVisibleDays(30, null, today, zone))
+    }
+
+    @Test
+    fun futureBirthDateStillProducesAValidSingleDayWindow() {
+        val birth = today.plusDays(2).atStartOfDay(zone).toInstant().toEpochMilli()
+        assertEquals(1, dailyTrendVisibleDays(7, birth, today, zone))
+    }
+
+
 }
