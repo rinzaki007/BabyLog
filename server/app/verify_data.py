@@ -135,13 +135,13 @@ def verify_data(data_dir: str | Path) -> dict[str, Any]:
                     continue
 
                 relative_photo_path = metadata["relative_path"]
-                relative_parts = Path(relative_photo_path).parts if isinstance(relative_photo_path, str) else ()
-                if len(relative_parts) != 2 or relative_parts[0] != family_id:
-                    errors.append(f"{label}: media path is not inside its family's photo directory")
-                    continue
-
                 media_path = _safe_media_file(photo_root, relative_photo_path, label, errors)
                 if media_path is None:
+                    continue
+
+                relative_parts = Path(relative_photo_path).parts
+                if len(relative_parts) != 2 or relative_parts[0] != family_id:
+                    errors.append(f"{label}: media path is not inside its family's photo directory")
                     continue
 
                 try:
