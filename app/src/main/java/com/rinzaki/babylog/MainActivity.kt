@@ -903,6 +903,10 @@ private fun BabyLogApp(dao: BabyLogDao) {
             onEdit = {
                 viewingEvent = null
                 editingEvent = target
+            },
+            onDelete = {
+                viewingEvent = null
+                deletingEvent = target
             }
         )
     }
