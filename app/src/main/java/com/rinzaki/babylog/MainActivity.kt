@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.content.ContentValues
 import android.provider.MediaStore
 import androidx.activity.ComponentActivity
+import androidx.core.view.WindowCompat
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -132,6 +133,9 @@ class MainActivity : ComponentActivity() {
     private lateinit var database: BabyLogDatabase
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Every BabyLog theme uses a light surface palette, so keep status-bar
+        // glyphs dark and readable over the edge-to-edge page background.
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = true
         database = Room.databaseBuilder(applicationContext, BabyLogDatabase::class.java, "babylog.db")
             .addMigrations(BabyLogDatabase.MIGRATION_1_2, BabyLogDatabase.MIGRATION_2_3, BabyLogDatabase.MIGRATION_3_4, BabyLogDatabase.MIGRATION_4_5, BabyLogDatabase.MIGRATION_5_6, BabyLogDatabase.MIGRATION_6_7)
             .enableMultiInstanceInvalidation().build()
@@ -372,7 +376,7 @@ private fun BabyLogApp(dao: BabyLogDao) {
                 verticalArrangement = Arrangement.spacedBy(9.dp)
             ) {
                 if (page == 0) item { HomeDashboardHeader(todayDate = todayDate, themeStyle = selectedTheme) { showAppSettings = true } }
-                if (page == 1) item { ThemePageBanner(selectedTheme, "成长足迹", "记录每一个值得珍藏的日常瞬间", ThemeCharacterPose.TIMELINE) }
+                if (page == 1) item { ThemePageBanner(selectedTheme, "日常记录", "喂养、护理、睡眠与成长，按时间整理", ThemeCharacterPose.TIMELINE) }
                 if (page == 2) item { ThemePageBanner(selectedTheme, "成长记录", "陪伴宝宝一点点长大", ThemeCharacterPose.GROWTH) }
                 if (page == 3) item { ThemePageBanner(selectedTheme, "照片时光", "按日期或月龄，收藏成长的每个瞬间", ThemeCharacterPose.ALBUM) }
                 if (page == 4) item { ThemePageBanner(selectedTheme, "疫苗接种", "记录每一次安心守护", ThemeCharacterPose.VACCINE) }
