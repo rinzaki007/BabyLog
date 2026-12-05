@@ -23,6 +23,20 @@ class EventEditorMilkAmountTest {
     }
 
     @Test
+    fun adjustsSleepDurationByOneMinuteAndSupportsLongPressSteps() {
+        assertEquals(59, adjustSleepDuration(60, -1))
+        assertEquals(61, adjustSleepDuration(60, 1))
+        assertEquals(55, adjustSleepDuration(60, -5))
+        assertEquals(65, adjustSleepDuration(60, 5))
+    }
+
+    @Test
+    fun clampsSleepDurationToTenMinutesThroughTwelveHours() {
+        assertEquals(10, adjustSleepDuration(10, -5))
+        assertEquals(720, adjustSleepDuration(718, 5))
+    }
+
+    @Test
     fun preservesExistingAmountsAboveCommonMaximum() {
         assertEquals(306, adjustMilkAmount(301, 5, 310))
     }
