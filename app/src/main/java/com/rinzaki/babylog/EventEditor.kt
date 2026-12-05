@@ -123,7 +123,7 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
                 TextButton(onClick = onDismiss) { Text("关闭") }
             }
             HorizontalDivider()
-            Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Card(
                     onClick = { showEventTimePicker = true },
                     modifier = Modifier.fillMaxWidth(),
