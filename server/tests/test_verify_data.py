@@ -102,7 +102,7 @@ def test_verify_data_reports_missing_photo_and_avatar_files(tmp_path):
 
 def test_verify_data_rejects_photo_size_or_content_mismatch(tmp_path):
     media = create_restored_data_dir(tmp_path)
-    media["photo_path"].write_bytes(b"x" * len(b"\\xff\\xd8\\xffbaby-photo"))
+    media["photo_path"].write_bytes(b"x" * len(b"\xff\xd8\xffbaby-photo"))
 
     result = verify_data(tmp_path)
 
