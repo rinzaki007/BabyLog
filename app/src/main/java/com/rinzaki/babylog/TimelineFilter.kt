@@ -22,6 +22,7 @@ internal fun timelineDateRangeForPreset(
     "今天" -> today to today
     "昨天" -> today.minusDays(1) to today.minusDays(1)
     "本周" -> today.with(java.time.DayOfWeek.MONDAY) to today
+    "本月" -> today.withDayOfMonth(1) to today
     "近7天" -> today.minusDays(6) to today
     "近30天" -> today.minusDays(29) to today
     "近90天" -> today.minusDays(89) to today
