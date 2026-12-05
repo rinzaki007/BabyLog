@@ -30,6 +30,8 @@ internal fun VaccineScheduleSection(
     var selectedCategory by remember { mutableStateOf("待接种") }
     var selectedWindow by remember { mutableStateOf("全部待接种") }
     var showCatalog by remember { mutableStateOf(false) }
+    var categoryMenuExpanded by remember { mutableStateOf(false) }
+    var expandedNoteKey by remember { mutableStateOf<String?>(null) }
     val records = remember(events) {
         events.sortedBy { it.occurredAt }.mapNotNull { event ->
             runCatching {
@@ -94,9 +96,55 @@ internal fun VaccineScheduleSection(
                 }
                 Text("已接种 $completedCount/${decorated.size}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
             }
-            SelectionRow(listOf("待接种", "全部", "国家免规", "自费常见", "流脑系列", "联合疫苗"), selectedCategory) {
-                selectedCategory = it
-                showAll = false
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                FilterChip(
+                    selected = selectedCategory == "待接种",
+                    onClick = {
+                        selectedCategory = "待接种"
+                        showAll = false
+                    },
+                    label = { Text("待接种", style = MaterialTheme.typography.labelMedium) }
+                )
+                FilterChip(
+                    selected = selectedCategory == "全部",
+                    onClick = {
+                        selectedCategory = "全部"
+                        showAll = false
+                    },
+                    label = { Text("全部", style = MaterialTheme.typography.labelMedium) }
+                )
+                Box {
+                    OutlinedButton(
+                        onClick = { categoryMenuExpanded = true },
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 7.dp)
+                    ) {
+                        Text(
+                            if (selectedCategory in setOf("待接种", "全部")) "更多分类" else selectedCategory,
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1
+                        )
+                        Text("  ▾", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    DropdownMenu(
+                        expanded = categoryMenuExpanded,
+                        onDismissRequest = { categoryMenuExpanded = false }
+                    ) {
+                        listOf("国家免规", "自费常见", "流脑系列", "联合疫苗").forEach { category ->
+                            DropdownMenuItem(
+                                text = { Text(category) },
+                                onClick = {
+                                    selectedCategory = category
+                                    showAll = false
+                                    categoryMenuExpanded = false
+                                }
+                            )
+                        }
+                    }
+                }
             }
             if (selectedCategory == "待接种") {
                 Text(
@@ -149,8 +197,8 @@ internal fun VaccineScheduleSection(
                         color = MaterialTheme.colorScheme.surface
                     ) {
                         Column(
-                            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
@@ -174,7 +222,26 @@ internal fun VaccineScheduleSection(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             if (item.note.isNotBlank()) {
-                                Text(item.note, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                val noteKey = "${item.vaccineName}|${item.dose}|${date}"
+                                TextButton(
+                                    onClick = {
+                                        expandedNoteKey = if (expandedNoteKey == noteKey) null else noteKey
+                                    },
+                                    modifier = Modifier.align(Alignment.Start),
+                                    contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp)
+                                ) {
+                                    Text(
+                                        if (expandedNoteKey == noteKey) "收起接种说明" else "查看接种说明",
+                                        style = MaterialTheme.typography.labelSmall
+                                    )
+                                }
+                                if (expandedNoteKey == noteKey) {
+                                    Text(
+                                        item.note,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
                             when (doseStatus) {
                                 VaccineDoseStatus.PENDING -> TextButton(
