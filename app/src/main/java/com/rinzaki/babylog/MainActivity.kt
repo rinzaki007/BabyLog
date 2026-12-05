@@ -880,7 +880,7 @@ private fun BabyLogApp(dao: BabyLogDao) {
             onDismissRequest = { deletingEvent = null },
             title = { Text("删除「$deleteEventLabel」？") },
             text = {
-                Text("记录时间：$deleteEventTime\\n删除后会从本机记录中隐藏；如果已启用家庭同步，也会同步删除。")
+                Text("记录时间：$deleteEventTime\n删除后会从本机记录中隐藏；如果已启用家庭同步，也会同步删除。")
             },
             confirmButton = {
                 TextButton(onClick = {
