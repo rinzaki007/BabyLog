@@ -4,6 +4,7 @@ import com.rinzaki.babylog.data.BabyPhotoEntity
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
 
 internal data class AlbumPhotoGroup(
@@ -83,3 +84,12 @@ internal fun albumGridColumnCount(availableWidthDp: Float): Int = when {
 /** A single concise screen-reader label for each actionable photo thumbnail. */
 internal fun albumPhotoAccessibilityLabel(dateLabel: String, storageLabel: String): String =
     "宝宝照片，拍摄于$dateLabel，$storageLabel"
+
+
+/** Material 3 DatePicker stores selected dates as UTC-midnight epoch millis. */
+internal fun albumDatePickerMillisForDate(date: LocalDate): Long =
+    date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+
+/** Convert DatePicker's UTC-midnight value back to its calendar date. */
+internal fun albumDateFromPickerMillis(millis: Long): LocalDate =
+    Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
