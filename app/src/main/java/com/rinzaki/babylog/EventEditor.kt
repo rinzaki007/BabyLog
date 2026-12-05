@@ -189,7 +189,7 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
-                                    MilkAdjustButton(
+                                    AdjustValueButton(
                                         symbol = "−",
                                         description = "减少",
                                         delta = -1,
@@ -197,7 +197,7 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
                                         onAdjust = { delta -> amountText = adjustMilkAmount(selectedMilkMl, delta, milkAdjustMax).toString() },
                                         modifier = Modifier.weight(1f)
                                     )
-                                    MilkAdjustButton(
+                                    AdjustValueButton(
                                         symbol = "+",
                                         description = "增加",
                                         delta = 1,
@@ -288,6 +288,16 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
                             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("睡眠时长", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                                 val selectedSleepMinutes = sleepMinutesText.toIntOrNull()?.coerceIn(10, 720) ?: 60
+                                val sleepPresets = listOf(
+                                    "30 分" to 30,
+                                    "1 小时" to 60,
+                                    "1.5 小时" to 90,
+                                    "2 小时" to 120,
+                                    "3 小时" to 180,
+                                    "4 小时" to 240,
+                                    "6 小时" to 360,
+                                    "8 小时" to 480
+                                )
                                 Row(verticalAlignment = Alignment.Bottom) {
                                     Text("本次睡眠时长", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                                     Text(
@@ -297,23 +307,35 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
                                         fontWeight = FontWeight.Bold
                                     )
                                 }
-                                Slider(
-                                    value = selectedSleepMinutes.toFloat(),
-                                    onValueChange = { sleepMinutesText = snapSliderValue(it, 10, 720, 5).toString() },
-                                    valueRange = 10f..720f,
-                                    steps = discreteSliderStepCount(10, 720, 5)
-                                )
-                                SliderRuler(selectedSleepMinutes, 10, 720, 5)
-                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                    Text("每格 5 分钟", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-                                    TextButton(onClick = { sleepMinutesText = (selectedSleepMinutes - 1).coerceAtLeast(10).toString() }) { Text("−1") }
-                                    TextButton(onClick = { sleepMinutesText = (selectedSleepMinutes + 1).coerceAtMost(720).toString() }) { Text("+1") }
+                                Text("常用时长", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                SelectionRow(
+                                    options = sleepPresets.map { it.first },
+                                    selected = sleepPresets.firstOrNull { it.second == selectedSleepMinutes }?.first.orEmpty()
+                                ) { preset ->
+                                    sleepMinutesText = sleepPresets.first { it.first == preset }.second.toString()
                                 }
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text("10 分钟", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    Text("12 小时", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    AdjustValueButton(
+                                        symbol = "−",
+                                        description = "减少",
+                                        delta = -1,
+                                        enabled = selectedSleepMinutes > 10,
+                                        onAdjust = { delta -> sleepMinutesText = adjustSleepDuration(selectedSleepMinutes, delta).toString() },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    AdjustValueButton(
+                                        symbol = "+",
+                                        description = "增加",
+                                        delta = 1,
+                                        enabled = selectedSleepMinutes < 720,
+                                        onAdjust = { delta -> sleepMinutesText = adjustSleepDuration(selectedSleepMinutes, delta).toString() },
+                                        modifier = Modifier.weight(1f)
+                                    )
                                 }
-                                Text("滑动按 5 分钟刻度定格，也可用 ±1 分钟微调。", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("短按调整 1 分钟 · 长按连续调整 5 分钟 · 范围 10 分钟至 12 小时", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
@@ -661,6 +683,9 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
 
 
 
+internal fun adjustSleepDuration(current: Int, delta: Int): Int =
+    (current.toLong() + delta.toLong()).coerceIn(10L, 720L).toInt()
+
 internal fun adjustMilkAmount(current: Int, delta: Int, maximum: Int): Int {
     require(maximum >= 5)
     return (current.toLong() + delta.toLong()).coerceIn(5L, maximum.toLong()).toInt()
@@ -717,7 +742,7 @@ private fun SliderRuler(value: Int, min: Int, max: Int, step: Int) {
 }
 
 @Composable
-private fun MilkAdjustButton(
+private fun AdjustValueButton(
     symbol: String,
     description: String,
     delta: Int,
