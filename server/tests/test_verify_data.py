@@ -24,6 +24,12 @@ def create_restored_data_dir(root):
     with sqlite3.connect(root / "babylog.db") as db:
         db.executescript(
             """
+            CREATE TABLE users (id TEXT PRIMARY KEY);
+            CREATE TABLE families (id TEXT PRIMARY KEY);
+            CREATE TABLE family_members (family_id TEXT, user_id TEXT);
+            CREATE TABLE invites (id TEXT PRIMARY KEY);
+            CREATE TABLE changes (seq INTEGER PRIMARY KEY);
+            CREATE TABLE web_import_mappings (family_id TEXT, source_photo_id TEXT);
             CREATE TABLE records (
                 family_id TEXT NOT NULL,
                 entity_type TEXT NOT NULL,
@@ -96,7 +102,7 @@ def test_verify_data_reports_missing_photo_and_avatar_files(tmp_path):
 
 def test_verify_data_rejects_photo_size_or_content_mismatch(tmp_path):
     media = create_restored_data_dir(tmp_path)
-    media["photo_path"].write_bytes(b"not-a-jpeg!!")
+    media["photo_path"].write_bytes(b"x" * len(b"\\xff\\xd8\\xffbaby-photo"))
 
     result = verify_data(tmp_path)
 
