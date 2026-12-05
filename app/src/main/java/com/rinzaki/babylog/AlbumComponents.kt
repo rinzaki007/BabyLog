@@ -477,6 +477,12 @@ internal fun BabyAlbumSection(
                 }
             }
             val activeBitmap = photoBitmapCache[activePhoto.id]
+            // Saving to the device gallery must use the original, never the reduced preview.
+            val originalSavePath = when {
+                localOriginalAvailable == true -> activePhoto.localPath
+                photoOriginalCache[activePhoto.id]?.let { File(it).isFile } == true -> photoOriginalCache[activePhoto.id]
+                else -> null
+            }
             fun clampPhotoPan(nextZoom: Float, x: Float, y: Float): Pair<Float, Float> {
                 val image = activeBitmap
                 if (nextZoom <= 1f || image == null || viewportSize.width == 0 || viewportSize.height == 0) return 0f to 0f
@@ -623,18 +629,16 @@ internal fun BabyAlbumSection(
                             Row(Modifier.fillMaxWidth().background(Color(0xFF171717)).padding(horizontal = 8.dp, vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                                 TextButton(onClick = { editingCaption = activePhoto; closeViewer() }) { Text("编辑备注", color = Color.White) }
                                 TextButton(
-                                    enabled = !savingPhotoToGallery,
+                                    enabled = !savingPhotoToGallery && originalSavePath != null,
                                     onClick = {
+                                        val sourcePath = originalSavePath ?: return@TextButton
                                         albumScope.launch {
                                             savingPhotoToGallery = true
                                             galleryMessage = null
                                             try {
                                                 galleryMessage = runCatching {
                                                     withContext(Dispatchers.IO) {
-                                                        savePhotoToGallery(
-                                                            context,
-                                                            photoOriginalCache[activePhoto.id] ?: activePhoto.localPath
-                                                        )
+                                                        savePhotoToGallery(context, sourcePath)
                                                     }
                                                     "已保存到手机相册"
                                                 }.getOrElse { "保存失败：" + (it.message ?: "未知错误") }
