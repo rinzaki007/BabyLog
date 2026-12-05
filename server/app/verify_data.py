@@ -102,7 +102,10 @@ def verify_data(data_dir: str | Path) -> dict[str, Any]:
                 row["name"]
                 for row in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall()
             }
-            missing_tables = {\n                "users", "families", "family_members", "invites",\n                "records", "changes", "photos", "web_import_mappings",\n            } - tables
+            missing_tables = {
+                "users", "families", "family_members", "invites",
+                "records", "changes", "photos", "web_import_mappings",
+            } - tables
             if missing_tables:
                 errors.append("required database tables are missing: " + ", ".join(sorted(missing_tables)))
                 return result
