@@ -28,6 +28,12 @@ def _safe_media_file(root: Path, relative_path: Any, label: str, errors: list[st
 
     root_resolved = root.resolve()
     candidate = root / relative
+    current = root
+    for part in relative.parts:
+        current = current / part
+        if current.is_symlink():
+            errors.append(f"{label}: media path contains a symbolic link: {relative_path}")
+            return None
     try:
         resolved = candidate.resolve(strict=True)
     except (OSError, RuntimeError):
@@ -128,11 +134,21 @@ def verify_data(data_dir: str | Path) -> dict[str, Any]:
                     errors.append(f"{label}: active record has no matching media metadata")
                     continue
 
-                media_path = _safe_media_file(photo_root, metadata["relative_path"], label, errors)
+                relative_photo_path = metadata["relative_path"]
+                relative_parts = Path(relative_photo_path).parts if isinstance(relative_photo_path, str) else ()
+                if len(relative_parts) != 2 or relative_parts[0] != family_id:
+                    errors.append(f"{label}: media path is not inside its family's photo directory")
+                    continue
+
+                media_path = _safe_media_file(photo_root, relative_photo_path, label, errors)
                 if media_path is None:
                     continue
 
-                expected_size = int(metadata["size_bytes"] or 0)
+                try:
+                    expected_size = int(metadata["size_bytes"])
+                except (TypeError, ValueError, OverflowError):
+                    errors.append(f"{label}: media size metadata is invalid")
+                    continue
                 actual_size = media_path.stat().st_size
                 if expected_size <= 0 or actual_size != expected_size:
                     errors.append(
