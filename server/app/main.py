@@ -967,8 +967,11 @@ def _web_photo_for_download(photo_id:str, uid:str):
             raise ValueError("unsafe photo path")
         if (PHOTO_DIR/fid).resolve() not in path.parents or not path.is_file():
             raise ValueError("photo path is outside its family folder")
-    except (OSError,RuntimeError,ValueError):
-        raise HTTPException(409,"照片文件缺失或路径无效，无法下载")
+        size_bytes=int(row["size_bytes"] or 0)
+        if size_bytes<=0 or path.stat().st_size!=size_bytes:
+            raise ValueError("photo size does not match its metadata")
+    except (OSError,RuntimeError,TypeError,ValueError,OverflowError):
+        raise HTTPException(409,"照片文件缺失、损坏或路径无效，无法下载")
     try:
         payload=json.loads(row["payload"])
         taken_at=int(payload.get("takenAt") or 0)
@@ -978,12 +981,12 @@ def _web_photo_for_download(photo_id:str, uid:str):
     if ext not in {".jpg",".jpeg",".png",".webp",".heic",".heif"}:
         ext={"image/jpeg":".jpg","image/png":".png","image/webp":".webp","image/heic":".heic","image/heif":".heif"}.get(row["mime_type"],".jpg")
     date_label=time.strftime("%Y%m%d",time.localtime(taken_at/1000)) if taken_at>0 else "undated"
-    return safe_photo_id,fid,path,str(row["mime_type"]),f"BabyLog-{date_label}-{safe_photo_id[:8]}{ext}"
+    return safe_photo_id,fid,path,str(row["mime_type"]),f"BabyLog-{date_label}-{safe_photo_id[:8]}{ext}",size_bytes
 
 
 @app.get("/api/web/photos/{photo_id}/download")
 def web_photo_download(photo_id:str,uid:str=Depends(current_user)):
-    _photo_id,_fid,path,mime_type,filename=_web_photo_for_download(photo_id,uid)
+    _photo_id,_fid,path,mime_type,filename,_size=_web_photo_for_download(photo_id,uid)
     return FileResponse(path,media_type=mime_type,filename=filename,
         headers={"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"})
 
@@ -1003,12 +1006,15 @@ def web_photos_download(body:WebPhotoDownloadRequest,uid:str=Depends(current_use
     resolved=[]
     for photo_id in photo_ids:
         resolved.append(_web_photo_for_download(photo_id,uid))
+    total_bytes=sum(item[5] for item in resolved)
+    if total_bytes>512*1024*1024:
+        raise HTTPException(413,"所选照片总大小超过 512 MB，请分批下载")
     DATA_DIR.mkdir(parents=True,exist_ok=True)
     fd,temp_name=tempfile.mkstemp(prefix="babylog-photos-",suffix=".zip",dir=DATA_DIR)
     os.close(fd)
     try:
         with zipfile.ZipFile(temp_name,"w",compression=zipfile.ZIP_STORED) as archive:
-            for _photo_id,_fid,path,_mime_type,filename in resolved:
+            for _photo_id,_fid,path,_mime_type,filename,_size in resolved:
                 archive.write(path,arcname=filename)
     except Exception:
         Path(temp_name).unlink(missing_ok=True)
