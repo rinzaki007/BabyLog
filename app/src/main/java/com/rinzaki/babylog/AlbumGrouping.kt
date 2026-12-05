@@ -73,6 +73,19 @@ internal fun groupAlbumPhotos(
 }
 
 
+/** Start of an inclusive calendar-day window ending today, in the device's local timezone. */
+internal fun albumRecentFilterStartMillis(
+    days: Int,
+    today: LocalDate = LocalDate.now(),
+    zone: ZoneId = ZoneId.systemDefault()
+): Long {
+    require(days > 0) { "days must be positive" }
+    return today.minusDays((days - 1).toLong())
+        .atStartOfDay(zone)
+        .toInstant()
+        .toEpochMilli()
+}
+
 /** Use two album columns on compact content widths to keep thumbnails comfortably tappable. */
 internal fun albumGridColumnCount(availableWidthDp: Float): Int = when {
     availableWidthDp < 340f -> 2

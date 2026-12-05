@@ -24,6 +24,18 @@ class AlbumGroupingTest {
     private val birthTime = at(LocalDate.of(2026, 1, 15))
 
     @Test
+    fun recentAlbumFilterStartsAtLocalMidnightAndIncludesToday() {
+        val today = LocalDate.of(2026, 12, 5)
+
+        val sevenDayStart = albumRecentFilterStartMillis(7, today, zone)
+        val thirtyDayStart = albumRecentFilterStartMillis(30, today, zone)
+
+        assertEquals(at(LocalDate.of(2026, 11, 29)) - 12L * 60L * 60L * 1000L, sevenDayStart)
+        assertEquals(at(LocalDate.of(2026, 11, 6)) - 12L * 60L * 60L * 1000L, thirtyDayStart)
+        assertEquals(at(today).let { today.atStartOfDay(zone).toInstant().toEpochMilli() }, albumRecentFilterStartMillis(1, today, zone))
+    }
+
+    @Test
     fun datePickerRoundTripsCalendarDateIndependentlyOfDeviceTimezone() {
         val date = LocalDate.of(2026, 12, 5)
 
