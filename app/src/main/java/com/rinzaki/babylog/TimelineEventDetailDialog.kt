@@ -29,7 +29,8 @@ import java.util.Locale
 internal fun TimelineEventDetailDialog(
     event: BabyEventEntity,
     onDismiss: () -> Unit,
-    onEdit: () -> Unit
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
 ) {
     val payload = remember(event.payloadJson) {
         runCatching { JSONObject(event.payloadJson) }.getOrElse { JSONObject() }
@@ -109,7 +110,12 @@ internal fun TimelineEventDetailDialog(
             TextButton(onClick = onEdit) { Text("编辑记录") }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("关闭") }
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(onClick = onDelete) {
+                    Text("删除", color = MaterialTheme.colorScheme.error)
+                }
+                TextButton(onClick = onDismiss) { Text("关闭") }
+            }
         }
     )
 }
