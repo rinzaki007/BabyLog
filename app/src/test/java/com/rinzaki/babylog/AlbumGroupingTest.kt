@@ -24,6 +24,16 @@ class AlbumGroupingTest {
     private val birthTime = at(LocalDate.of(2026, 1, 15))
 
     @Test
+    fun datePickerRoundTripsCalendarDateIndependentlyOfDeviceTimezone() {
+        val date = LocalDate.of(2026, 12, 5)
+
+        val pickerMillis = albumDatePickerMillisForDate(date)
+
+        assertEquals(date, albumDateFromPickerMillis(pickerMillis))
+        assertEquals(0L, pickerMillis % 86_400_000L)
+    }
+
+    @Test
     fun groupsPhotosByDayAndShowsAgeLabel() {
         val groups = groupAlbumPhotos(
             listOf(
