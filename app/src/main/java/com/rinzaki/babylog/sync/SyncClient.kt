@@ -235,7 +235,7 @@ internal fun syncSessionSwitchBlockReason(
 
     return when {
         cloudOnlyPhotoCount > 0 ->
-            "本机还有 $cloudOnlyPhotoCount 张照片只保留预览。请先连接原 NAS、关闭云端原图存储并等待原图恢复，再切换家庭或服务器。"
+            "本机还有 $cloudOnlyPhotoCount 张照片原图仅保存在原 NAS。请先连接原 NAS，处理同步冲突并恢复所有原图后，再切换家庭或服务器。"
         pendingCount > 0 ->
             "本机还有 $pendingCount 项待同步项目，请先连接原家庭并完成同步，再切换账号或服务器。"
         conflictReasons.any { !isFamilyOwnershipConflict(it) } ->
