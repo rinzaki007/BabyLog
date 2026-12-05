@@ -198,9 +198,7 @@ fun SyncSettingsDialog(dao: BabyLogDao, onDismiss: () -> Unit) {
                 // token unreadable. Guard the identity transition before replacing
                 // the saved session, so queued records cannot be silently stranded
                 // under a new account or sent to another NAS.
-                val cloudOnlyPhotoCount = dao.getAllPhotos().count {
-                    it.deletedAt == null && !it.originalOnDevice && it.syncStatus == "SYNCED"
-                }
+                val cloudOnlyPhotoCount = dao.cloudOnlyOriginalPhotoCount()
                 val pendingOperationCount = dao.pendingOperationCount()
                 val existingConflicts = dao.conflictOperations()
                 val switchBlockReason = syncSessionSwitchBlockReason(
