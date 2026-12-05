@@ -130,12 +130,15 @@ internal fun BabyAlbumSection(
             onInitialPhotoConsumed()
         }
     }
+    val albumToday = LocalDate.now()
+    val albumNowMillis = System.currentTimeMillis()
+    val albumZone = ZoneId.systemDefault()
     val filteredPhotos = loadedPhotos.filter { photo ->
-        val date = java.time.Instant.ofEpochMilli(photo.takenAt).atZone(ZoneId.systemDefault()).toLocalDate()
+        val date = java.time.Instant.ofEpochMilli(photo.takenAt).atZone(albumZone).toLocalDate()
         when (albumFilter) {
-            "近7天" -> photo.takenAt >= System.currentTimeMillis() - 7L * 86400000L
-            "近30天" -> photo.takenAt >= System.currentTimeMillis() - 30L * 86400000L
-            "本月" -> date.year == LocalDate.now().year && date.month == LocalDate.now().month
+            "近7天" -> photo.takenAt in albumRecentFilterStartMillis(7, albumToday, albumZone)..albumNowMillis
+            "近30天" -> photo.takenAt in albumRecentFilterStartMillis(30, albumToday, albumZone)..albumNowMillis
+            "本月" -> date.year == albumToday.year && date.month == albumToday.month
             "指定日期" -> selectedPhotoDate == date
             else -> true
         }
