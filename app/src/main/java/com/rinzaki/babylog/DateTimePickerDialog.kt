@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -37,6 +38,14 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+internal fun dateTimeQuickOptions(now: LocalDateTime): List<Pair<String, LocalDateTime>> = listOf(
+    "现在" to now,
+    "5分钟前" to now.minusMinutes(5),
+    "15分钟前" to now.minusMinutes(15),
+    "30分钟前" to now.minusMinutes(30),
+    "1小时前" to now.minusHours(1)
+)
+
 @Composable
 internal fun DateTimeOptionDialog(
     initial: LocalDateTime,
@@ -45,7 +54,9 @@ internal fun DateTimeOptionDialog(
     onConfirm: (LocalDateTime) -> Unit
 ) {
     var selected by remember(initial) { mutableStateOf(initial) }
-    val currentYear = LocalDate.now().year
+    val today = LocalDate.now()
+    val currentYear = today.year
+    val quickTimes = remember { dateTimeQuickOptions(LocalDateTime.now()) }
     val dateLabel = selected.format(DateTimeFormatter.ofPattern("yyyy年M月d日 EEEE", Locale.CHINA))
     val timeLabel = selected.format(DateTimeFormatter.ofPattern("HH:mm", Locale.CHINA))
     AlertDialog(
@@ -66,7 +77,7 @@ internal fun DateTimeOptionDialog(
                 }
                 Text("快速选择日期", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("今天" to LocalDate.now(), "昨天" to LocalDate.now().minusDays(1), "前天" to LocalDate.now().minusDays(2)).forEach { (label, day) ->
+                    listOf("今天" to today, "昨天" to today.minusDays(1), "前天" to today.minusDays(2)).forEach { (label, day) ->
                         val active = selected.toLocalDate() == day
                         if (active) FilledTonalButton(onClick = { selected = day.atTime(selected.toLocalTime()) }, contentPadding = PaddingValues(horizontal = 9.dp, vertical = 5.dp)) { Text(label) }
                         else OutlinedButton(onClick = { selected = day.atTime(selected.toLocalTime()) }, contentPadding = PaddingValues(horizontal = 9.dp, vertical = 5.dp)) { Text(label) }
@@ -92,6 +103,33 @@ internal fun DateTimeOptionDialog(
                     }
                 }
                 if (includeTime) {
+                    if (selected.toLocalDate() == today) {
+                        Text("快速调整时间", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                        quickTimes.chunked(3).forEach { group ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                group.forEach { (label, value) ->
+                                    val active = selected == value
+                                    if (active) {
+                                        FilledTonalButton(
+                                            onClick = { selected = value },
+                                            modifier = Modifier.weight(1f),
+                                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 7.dp)
+                                        ) { Text(label, maxLines = 1) }
+                                    } else {
+                                        OutlinedButton(
+                                            onClick = { selected = value },
+                                            modifier = Modifier.weight(1f),
+                                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 7.dp)
+                                        ) { Text(label, maxLines = 1) }
+                                    }
+                                }
+                                repeat(3 - group.size) { Spacer(Modifier.weight(1f)) }
+                            }
+                        }
+                    }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("设置时间", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
@@ -105,6 +143,25 @@ internal fun DateTimeOptionDialog(
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Text("分钟", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             OptionPicker("分", "%02d".format(selected.minute), (0..59).toList().map { "%02d".format(it) }) { selected = selected.withMinute(it.toInt()) }
+                        }
+                    }
+                    Text("常用分钟", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(0, 15, 30, 45).forEach { minute ->
+                            val active = selected.minute == minute
+                            if (active) {
+                                FilledTonalButton(
+                                    onClick = { selected = selected.withMinute(minute) },
+                                    modifier = Modifier.weight(1f),
+                                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
+                                ) { Text("%02d分".format(minute)) }
+                            } else {
+                                OutlinedButton(
+                                    onClick = { selected = selected.withMinute(minute) },
+                                    modifier = Modifier.weight(1f),
+                                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
+                                ) { Text("%02d分".format(minute)) }
+                            }
                         }
                     }
                 }
