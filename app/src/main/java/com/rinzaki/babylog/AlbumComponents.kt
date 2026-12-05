@@ -314,9 +314,6 @@ internal fun BabyAlbumSection(
                     }
                 }
             }
-            if (filteredPhotos.isEmpty() && loadedPhotos.size < photoCount) {
-                Text("当前已加载的照片中暂无匹配结果，可以继续加载更早的照片。", modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-            }
             if (loadedPhotos.size < photoCount && photoPageCursor != null) {
                 OutlinedButton(
                     onClick = {
