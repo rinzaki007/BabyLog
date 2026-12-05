@@ -129,14 +129,16 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
                 }
                 when (eventType) {
                     "FEEDING" -> {
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(18.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f))
-                        ) {
-                            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("喂养方式", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                                SelectionRow(feedingOptions, feedingMethod) { feedingMethod = it }
+                        if (feedingOptions.size > 1) {
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(18.dp),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f))
+                            ) {
+                                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text("喂养方式", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                                    SelectionRow(feedingOptions, feedingMethod) { feedingMethod = it }
+                                }
                             }
                         }
                         Card(
