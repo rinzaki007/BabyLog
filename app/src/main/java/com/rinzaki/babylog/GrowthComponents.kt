@@ -13,6 +13,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -292,6 +295,7 @@ internal fun TrendsSummary(babyId: String, dao: BabyLogDao) {
 private fun DailyTrendChart(events: List<BabyEventEntity>, range: String, category: String, allTimeEvents: List<BabyEventEntity>, babyBirthTime: Long?) {
     val availableMetrics = remember(category) { trendMetricsForCategory(category) }
     var metric by remember(category) { mutableStateOf(availableMetrics.first()) }
+    var metricMenuExpanded by remember(category) { mutableStateOf(false) }
     val days = dailyTrendWindowDays(range, allTimeEvents)
     val unit = when (metric) {
         "喂养奶量" -> "ml"
@@ -324,7 +328,41 @@ private fun DailyTrendChart(events: List<BabyEventEntity>, range: String, catego
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            SelectionRow(availableMetrics, metric, onSelect = { metric = it })
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    "趋势指标",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
+                )
+                Box {
+                    OutlinedButton(
+                        onClick = { metricMenuExpanded = true },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
+                    ) {
+                        Text(metric, maxLines = 1)
+                        Text("  ▾", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    DropdownMenu(
+                        expanded = metricMenuExpanded,
+                        onDismissRequest = { metricMenuExpanded = false }
+                    ) {
+                        availableMetrics.forEach { option ->
+                            DropdownMenuItem(
+                                text = { Text(option) },
+                                onClick = {
+                                    metric = option
+                                    metricMenuExpanded = false
+                                }
+                            )
+                        }
+                    }
+                }
+            }
             Canvas(
                 Modifier.fillMaxWidth().height(150.dp).pointerInput(points) {
                     detectTapGestures { tap ->
