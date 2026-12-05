@@ -679,7 +679,7 @@ internal fun BabyAlbumSection(
     }
     if (showPhotoDatePicker) {
         val datePickerState = androidx.compose.material3.rememberDatePickerState(
-            initialSelectedDateMillis = selectedPhotoDate?.atStartOfDay(ZoneId.systemDefault())?.toInstant()?.toEpochMilli()
+            initialSelectedDateMillis = selectedPhotoDate?.let(::albumDatePickerMillisForDate)
         )
         androidx.compose.material3.DatePickerDialog(
             onDismissRequest = {
@@ -688,7 +688,7 @@ internal fun BabyAlbumSection(
             },
             confirmButton = {
                 TextButton(onClick = {
-                    selectedPhotoDate = datePickerState.selectedDateMillis?.let { java.time.Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate() }
+                    selectedPhotoDate = datePickerState.selectedDateMillis?.let(::albumDateFromPickerMillis)
                     showPhotoDatePicker = false
                 }) { Text("确定") }
             },
