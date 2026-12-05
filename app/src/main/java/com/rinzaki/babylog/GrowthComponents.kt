@@ -287,7 +287,7 @@ internal fun TrendsSummary(babyId: String, dao: BabyLogDao) {
                 if (category == "全部" || category == "里程碑") SummaryPill("🌱", "成长里程碑", "${milestoneEvents.size} 次", Modifier.fillMaxWidth())
             }
         }
-        PeriodTrendSummary(recent, range, category, ranged)
+        PeriodTrendSummary(recent, range, category, ranged, baby?.birthTime)
     }
 }
 
@@ -497,7 +497,8 @@ private fun PeriodTrendSummary(
     events: List<BabyEventEntity>,
     range: String,
     category: String,
-    allTimeEvents: List<BabyEventEntity>
+    allTimeEvents: List<BabyEventEntity>,
+    babyBirthTime: Long?
 ) {
     val metrics = remember(category) { trendMetricsForCategory(category) }
     var metric by remember(category) { mutableStateOf(metrics.first()) }
@@ -505,8 +506,9 @@ private fun PeriodTrendSummary(
     val today = LocalDate.now()
     val zone = remember { ZoneId.systemDefault() }
     val days = dailyTrendWindowDays(range, allTimeEvents, today, zone)
-    val daily = remember(events, metric, days, today, zone) {
-        dailyTrendPoints(events, metric, days, today, zone)
+    val visibleDays = dailyTrendVisibleDays(days, babyBirthTime, today, zone)
+    val daily = remember(events, metric, visibleDays, today, zone) {
+        dailyTrendPoints(events, metric, visibleDays, today, zone)
     }
     val allPeriods = remember(daily, period) { aggregateTrendPeriods(daily, period) }
     val periods = remember(allPeriods) { allPeriods.takeLast(8) }
@@ -529,7 +531,11 @@ private fun PeriodTrendSummary(
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("周 / 月周期趋势", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(
-                    "按自然周或自然月汇总，与上方每日趋势使用相同数据范围",
+                    if (visibleDays < days) {
+                        "按自然周或自然月汇总；仅从宝宝出生日期开始统计"
+                    } else {
+                        "按自然周或自然月汇总，与上方每日趋势使用相同数据范围"
+                    },
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
