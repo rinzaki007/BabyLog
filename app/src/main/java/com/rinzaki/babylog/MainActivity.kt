@@ -862,10 +862,26 @@ private fun BabyLogApp(dao: BabyLogDao) {
 
         if (deletingEvent != null) {
         val target = deletingEvent!!
+        val deleteEventLabel = when (target.eventType) {
+            "FEEDING" -> "喂养记录"
+            "DIAPER" -> "日常护理记录"
+            "SLEEP" -> "睡眠记录"
+            "SUPPLEMENT" -> "补充记录"
+            "SOLID_FOOD" -> "辅食记录"
+            "GROWTH" -> "成长测量"
+            "MILESTONE" -> "成长里程碑"
+            "TEMPERATURE" -> "体温记录"
+            "VACCINE" -> "接种记录"
+            "GROWTH_JOURNEY" -> "成长足迹"
+            else -> "这条记录"
+        }
+        val deleteEventTime = SimpleDateFormat("yyyy年M月d日 HH:mm", Locale.CHINA).format(Date(target.occurredAt))
         AlertDialog(
             onDismissRequest = { deletingEvent = null },
-            title = { Text("删除这条记录？") },
-            text = { Text("删除后会从本机记录中隐藏；如果已启用家庭同步，也会同步删除。") },
+            title = { Text("删除「$deleteEventLabel」？") },
+            text = {
+                Text("记录时间：$deleteEventTime\n删除后会从本机记录中隐藏；如果已启用家庭同步，也会同步删除。")
+            },
             confirmButton = {
                 TextButton(onClick = {
                     scope.launch {
