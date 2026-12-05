@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -85,6 +86,7 @@ internal fun homeTimelinePresentation(event: BabyEventEntity): HomeTimelinePrese
 internal fun HomeTimelinePreview(
     events: List<BabyEventEntity>,
     onViewAll: () -> Unit,
+    onEventClick: (BabyEventEntity) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val latestEvents = remember(events) { latestHomeTimelineEvents(events) }
@@ -129,7 +131,10 @@ internal fun HomeTimelinePreview(
                         homeTimelinePresentation(event)
                     }
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onEventClick(event) }
+                            .padding(vertical = 2.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(9.dp)
                     ) {

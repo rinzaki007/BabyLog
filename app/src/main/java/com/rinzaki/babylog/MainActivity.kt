@@ -473,7 +473,8 @@ private fun BabyLogApp(dao: BabyLogDao) {
                             onViewAll = {
                                 selectedNav = 1
                                 selectedEventFilter = "全部"
-                            }
+                            },
+                            onEventClick = { viewingEvent = it }
                         )
                     }
 
