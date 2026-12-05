@@ -297,12 +297,13 @@ private fun DailyTrendChart(events: List<BabyEventEntity>, range: String, catego
     var metric by remember(category) { mutableStateOf(availableMetrics.first()) }
     var metricMenuExpanded by remember(category) { mutableStateOf(false) }
     val days = dailyTrendWindowDays(range, allTimeEvents)
+    val visibleDays = dailyTrendVisibleDays(days, babyBirthTime)
     val unit = when (metric) {
         "喂养奶量" -> "ml"
         "睡眠小时" -> "小时"
         else -> "次"
     }
-    val points = remember(events, metric, days) { dailyTrendPoints(events, metric, days) }
+    val points = remember(events, metric, visibleDays) { dailyTrendPoints(events, metric, visibleDays) }
     var selectedDayIndex by remember(points) { mutableStateOf(points.lastIndex) }
     val selectedDay = points.getOrNull(selectedDayIndex)
     val maximum = points.maxOfOrNull { it.value }?.coerceAtLeast(1f) ?: 1f
@@ -324,7 +325,11 @@ private fun DailyTrendChart(events: List<BabyEventEntity>, range: String, catego
                 }
             }
             Text(
-                if (range == "全部") "统计范围为全部记录；趋势图最多展示最近 366 天" else "与上方统计使用同一周期",
+                when {
+                    range == "全部" -> "统计范围为全部记录；趋势图最多展示最近 366 天"
+                    visibleDays < days -> "仅展示宝宝出生日期起的数据，与上方统计周期一致"
+                    else -> "与上方统计使用同一周期"
+                },
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -380,7 +385,7 @@ private fun DailyTrendChart(events: List<BabyEventEntity>, range: String, catego
                 val bottomPadding = 8.dp.toPx()
                 val chartHeight = size.height - topPadding - bottomPadding
                 val slotWidth = (size.width - horizontalPadding * 2) / points.size.coerceAtLeast(1)
-                val barWidth = (slotWidth * if (days == 7) 0.52f else 0.68f).coerceAtLeast(1.dp.toPx())
+                val barWidth = (slotWidth * if (visibleDays == 7) 0.52f else 0.68f).coerceAtLeast(1.dp.toPx())
                 points.forEachIndexed { index, point ->
                     val barHeight = chartHeight * (point.value / maximum)
                     val left = horizontalPadding + index * slotWidth + (slotWidth - barWidth) / 2f

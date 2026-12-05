@@ -164,6 +164,27 @@ internal fun statisticsDaysCovered(
         .coerceAtLeast(1)
 }
 
+/**
+ * Prevents recent daily charts from showing dates before the baby's birth as zero-value days.
+ * The requested range remains unchanged for older babies and when birth time is unavailable.
+ */
+internal fun dailyTrendVisibleDays(
+    requestedDays: Int,
+    birthTimeMillis: Long?,
+    today: LocalDate = LocalDate.now(),
+    zone: ZoneId = ZoneId.systemDefault()
+): Int {
+    require(requestedDays in 1..366) { "requestedDays must be between 1 and 366" }
+    val birthDate = birthTimeMillis
+        ?.takeIf { it > 0L }
+        ?.let { java.time.Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }
+        ?: return requestedDays
+    val daysSinceBirth = (java.time.temporal.ChronoUnit.DAYS.between(birthDate, today) + 1)
+        .toInt()
+        .coerceAtLeast(1)
+    return minOf(requestedDays, daysSinceBirth)
+}
+
 /** Metrics shown by the daily chart follow the currently selected statistics category. */
 fun trendMetricsForCategory(category: String): List<String> = when (category) {
     "喂养" -> listOf("喂养奶量", "喂养次数")
