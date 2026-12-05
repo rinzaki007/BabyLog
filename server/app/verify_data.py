@@ -8,9 +8,9 @@ from __future__ import annotations
 
 import argparse
 import json
+from contextlib import closing
 import os
 import sqlite3
-import sys
 import uuid
 from pathlib import Path
 from typing import Any
@@ -86,7 +86,7 @@ def verify_data(data_dir: str | Path) -> dict[str, Any]:
 
     try:
         database_uri = db_path.resolve().as_uri() + "?mode=ro"
-        with sqlite3.connect(database_uri, uri=True, timeout=10) as db:
+        with closing(sqlite3.connect(database_uri, uri=True, timeout=10)) as db:
             db.row_factory = sqlite3.Row
             db.execute("PRAGMA query_only = ON")
             integrity_rows = db.execute("PRAGMA integrity_check").fetchall()
@@ -102,7 +102,7 @@ def verify_data(data_dir: str | Path) -> dict[str, Any]:
                 row["name"]
                 for row in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall()
             }
-            missing_tables = {"records", "photos"} - tables
+            missing_tables = {\n                "users", "families", "family_members", "invites",\n                "records", "changes", "photos", "web_import_mappings",\n            } - tables
             if missing_tables:
                 errors.append("required database tables are missing: " + ", ".join(sorted(missing_tables)))
                 return result
