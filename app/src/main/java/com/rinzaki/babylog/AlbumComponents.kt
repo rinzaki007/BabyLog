@@ -103,6 +103,7 @@ internal fun BabyAlbumSection(
     val context = LocalContext.current
     val albumScope = rememberCoroutineScope()
     var galleryMessage by remember { mutableStateOf<String?>(null) }
+    var savingPhotoToGallery by remember { mutableStateOf(false) }
     var pendingPhotoUris by remember { mutableStateOf<List<android.net.Uri>>(emptyList()) }
     var showPhotoTimePicker by remember { mutableStateOf(false) }
     var albumFilter by remember { mutableStateOf("全部") }
@@ -618,14 +619,33 @@ internal fun BabyAlbumSection(
                             }
                             Row(Modifier.fillMaxWidth().background(Color(0xFF171717)).padding(horizontal = 8.dp, vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                                 TextButton(onClick = { editingCaption = activePhoto; closeViewer() }) { Text("编辑备注", color = Color.White) }
-                                TextButton(onClick = {
-                                    albumScope.launch {
-                                        galleryMessage = runCatching {
-                                            withContext(Dispatchers.IO) { savePhotoToGallery(context, photoOriginalCache[activePhoto.id] ?: activePhoto.localPath) }
-                                            "已保存到手机相册"
-                                        }.getOrElse { "保存失败：" + (it.message ?: "未知错误") }
+                                TextButton(
+                                    enabled = !savingPhotoToGallery,
+                                    onClick = {
+                                        albumScope.launch {
+                                            savingPhotoToGallery = true
+                                            galleryMessage = null
+                                            try {
+                                                galleryMessage = runCatching {
+                                                    withContext(Dispatchers.IO) {
+                                                        savePhotoToGallery(
+                                                            context,
+                                                            photoOriginalCache[activePhoto.id] ?: activePhoto.localPath
+                                                        )
+                                                    }
+                                                    "已保存到手机相册"
+                                                }.getOrElse { "保存失败：" + (it.message ?: "未知错误") }
+                                            } finally {
+                                                savingPhotoToGallery = false
+                                            }
+                                        }
                                     }
-                                }) { Text("保存到手机", color = Color.White) }
+                                ) {
+                                    Text(
+                                        if (savingPhotoToGallery) "正在保存…" else "保存到手机",
+                                        color = Color.White
+                                    )
+                                }
                                 TextButton(onClick = { deletingPhoto = activePhoto; closeViewer() }) { Text("删除", color = MaterialTheme.colorScheme.error) }
                             }
                         }
