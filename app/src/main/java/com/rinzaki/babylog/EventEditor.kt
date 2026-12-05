@@ -386,6 +386,7 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
                             onValueChange = { raw -> supplementAmount = raw.filter { it.isDigit() || it == '.' }.take(8) },
                             modifier = Modifier.fillMaxWidth(),
                             label = { Text("数量") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             singleLine = true
                         )
                         Text("单位", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
