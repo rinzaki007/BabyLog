@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.rinzaki.babylog.data.BabyEventEntity
 import org.json.JSONObject
@@ -449,7 +450,7 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
                                     modifier = Modifier.fillMaxWidth(),
                                     label = { Text("体重（kg）") },
                                     supportingText = { Text("例如 5.8 kg") },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
                                     singleLine = true
                                 )
                             }
@@ -467,7 +468,7 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
                                     modifier = Modifier.fillMaxWidth(),
                                     label = { Text("身长（cm）") },
                                     supportingText = { Text("例如 60.5 cm") },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
                                     singleLine = true
                                 )
                             }
@@ -485,7 +486,7 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
                                     modifier = Modifier.fillMaxWidth(),
                                     label = { Text("头围（cm）") },
                                     supportingText = { Text("例如 39.0 cm") },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
                                     singleLine = true
                                 )
                             }
