@@ -125,6 +125,39 @@ def test_verify_data_rejects_photo_paths_outside_the_data_directory(tmp_path):
     assert any("unsafe relative media path" in error for error in result["errors"])
 
 
+def test_verify_data_rejects_photo_path_under_another_family(tmp_path):
+    media = create_restored_data_dir(tmp_path)
+    other_family = str(uuid.uuid4())
+    other_folder = tmp_path / "photos" / other_family
+    other_folder.mkdir()
+    misplaced = other_folder / media["photo_path"].name
+    misplaced.write_bytes(media["photo_path"].read_bytes())
+    with sqlite3.connect(tmp_path / "babylog.db") as db:
+        db.execute(
+            "UPDATE photos SET relative_path = ? WHERE id = ?",
+            (f"{other_family}/{misplaced.name}", media["photo_id"]),
+        )
+
+    result = verify_data(tmp_path)
+
+    assert result["status"] == "error"
+    assert any("not inside its family's photo directory" in error for error in result["errors"])
+
+
+def test_verify_data_reports_invalid_photo_size_metadata(tmp_path):
+    media = create_restored_data_dir(tmp_path)
+    with sqlite3.connect(tmp_path / "babylog.db") as db:
+        db.execute(
+            "UPDATE photos SET size_bytes = ? WHERE id = ?",
+            ("not-a-number", media["photo_id"]),
+        )
+
+    result = verify_data(tmp_path)
+
+    assert result["status"] == "error"
+    assert any("media size metadata is invalid" in error for error in result["errors"])
+
+
 def test_verify_data_reports_missing_or_unreadable_database(tmp_path):
     missing = verify_data(tmp_path)
     assert missing["status"] == "error"
