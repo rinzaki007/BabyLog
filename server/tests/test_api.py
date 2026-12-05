@@ -1432,6 +1432,156 @@ def test_web_page_uses_app_icon_and_exposes_statistics_tab(client):
     assert "<svg" in icon.text
 
 
+def test_web_overview_filters_events_by_multiple_categories(client):
+    token = register(client, "web-event-filter@example.test")
+    family_id = client.get("/api/me", headers=auth(token)).json()["families"][0]["id"]
+    changes = []
+    for event_type in ("FEEDING", "DIAPER", "GROWTH", "SUPPLEMENT", "SOLID_FOOD"):
+        event_id = str(uuid.uuid4())
+        changes.append({
+            "operation_id": str(uuid.uuid4()),
+            "entity_type": "event",
+            "entity_id": event_id,
+            "operation": "upsert",
+            "payload": {
+                "id": event_id,
+                "babyId": "baby-filter-test",
+                "eventType": event_type,
+                "occurredAt": int(time.time() * 1000),
+                "payloadJson": json.dumps({"amountMl": 90, "supplementName": "D3"}),
+            },
+            "base_version": 0,
+        })
+    pushed = client.post("/api/sync/push", headers=auth(token), json={
+        "family_id": family_id, "changes": changes
+    })
+    assert pushed.status_code == 200, pushed.text
+
+    login = client.post("/api/web/login", json={
+        "email": "web-event-filter@example.test", "password": "correct-horse-battery"
+    })
+    assert login.status_code == 200
+
+    filtered = client.get("/api/web/overview?event_types=DIAPER,SUPPLEMENT&event_limit=20")
+    assert filtered.status_code == 200, filtered.text
+    assert {item["payload"]["eventType"] for item in filtered.json()["events"]} == {"DIAPER", "SUPPLEMENT"}
+    assert filtered.json()["pagination"]["events"]["total"] == 2
+
+    invalid = client.get("/api/web/overview?event_types=FEEDING,UNKNOWN")
+    assert invalid.status_code == 422
+
+
+def test_web_statistics_growth_curve_keeps_measurements_outside_daily_window(client):
+    token = register(client, "web-growth-history@example.test")
+    family_id = client.get("/api/me", headers=auth(token)).json()["families"][0]["id"]
+    now = int(time.time() * 1000)
+    changes = []
+    for days_ago, weight in ((240, 4200), (120, 5600), (2, 6800)):
+        event_id = str(uuid.uuid4())
+        changes.append({
+            "operation_id": str(uuid.uuid4()),
+            "entity_type": "event",
+            "entity_id": event_id,
+            "operation": "upsert",
+            "payload": {
+                "id": event_id,
+                "babyId": "baby-growth-history",
+                "eventType": "GROWTH",
+                "occurredAt": now - days_ago * 86400000,
+                "payloadJson": json.dumps({
+                    "weightGrams": weight,
+                    "lengthCm": 54 + (240 - days_ago) * 0.04,
+                    "headCircumferenceCm": 36 + (240 - days_ago) * 0.02,
+                }),
+            },
+            "base_version": 0,
+        })
+    pushed = client.post("/api/sync/push", headers=auth(token), json={
+        "family_id": family_id, "changes": changes
+    })
+    assert pushed.status_code == 200, pushed.text
+
+    stats = client.get("/api/web/statistics?days=7", headers=auth(token))
+    assert stats.status_code == 200
+    growth = stats.json()["growth"]
+    assert len(growth) == 3
+    assert [point["weight_kg"] for point in growth] == [4.2, 5.6, 6.8]
+    assert all(point["baby_id"] == "baby-growth-history" for point in growth)
+
+
+def test_web_photo_download_routes_support_single_and_zip_downloads_without_cross_family_access(client):
+    token = register(client, "web-photo-download@example.test")
+    family_id = client.get("/api/me", headers=auth(token)).json()["families"][0]["id"]
+    photo_id = str(uuid.uuid4())
+    photo_bytes = b"\xff\xd8\xffBabyLog-original-photo"
+    uploaded = client.post(
+        "/api/photos/upload",
+        headers=auth(token),
+        params={"family_id": family_id, "photo_id": photo_id},
+        files={"file": ("original.jpg", photo_bytes, "image/jpeg")},
+    )
+    assert uploaded.status_code == 200, uploaded.text
+
+    pushed = client.post("/api/sync/push", headers=auth(token), json={
+        "family_id": family_id,
+        "changes": [{
+            "operation_id": str(uuid.uuid4()),
+            "entity_type": "photo",
+            "entity_id": photo_id,
+            "operation": "upsert",
+            "payload": {
+                "id": photo_id,
+                "babyId": "baby-photo-download",
+                "caption": "月龄照片",
+                "takenAt": int(time.time() * 1000),
+            },
+            "base_version": 0,
+        }],
+    })
+    assert pushed.status_code == 200, pushed.text
+
+    login = client.post("/api/web/login", json={
+        "email": "web-photo-download@example.test", "password": "correct-horse-battery"
+    })
+    assert login.status_code == 200
+
+    single = client.get(f"/api/web/photos/{photo_id}/download")
+    assert single.status_code == 200
+    assert single.content == photo_bytes
+    assert "attachment" in single.headers.get("content-disposition", "").lower()
+
+    zipped = client.post(
+        "/api/web/photos/download",
+        headers={"Origin": "http://testserver"},
+        json={"photo_ids": [photo_id, photo_id]},
+    )
+    assert zipped.status_code == 200, zipped.text
+    with zipfile.ZipFile(io.BytesIO(zipped.content)) as archive:
+        names = archive.namelist()
+        assert len(names) == 1
+        assert archive.read(names[0]) == photo_bytes
+
+    other_token = register(client, "web-photo-other-family@example.test")
+    other_login = client.post("/api/web/login", json={
+        "email": "web-photo-other-family@example.test", "password": "correct-horse-battery"
+    })
+    assert other_login.status_code == 200
+    forbidden = client.get(f"/api/web/photos/{photo_id}/download")
+    assert forbidden.status_code == 404
+
+
+def test_web_dashboard_groups_overview_and_album_instead_of_a_separate_babies_tab(client):
+    page = client.get("/")
+    assert page.status_code == 200
+    assert "最近添加记录" in page.text
+    assert "成长测量与生长曲线" in page.text
+    assert "成长相册 · 时间线" in page.text
+    assert "日常照护趋势" in page.text
+    assert '["babies","宝宝档案"]' not in page.text
+    assert "打包下载所选照片" in page.text
+    assert "contextmenu" in page.text
+
+
 def test_web_import_rolls_back_database_and_new_media_when_later_media_collides(client):
     source_token = register(client, "web-import-rollback-source@example.test")
     source_family = client.get("/api/me", headers=auth(source_token)).json()["families"][0]["id"]

@@ -359,6 +359,8 @@ class PushRequest(BaseModel): family_id:str; changes:list[Change]=Field(max_leng
 class SnapshotRequest(BaseModel):
     family_id:str
     items:list[Change]=Field(max_length=10000)
+class WebPhotoDownloadRequest(BaseModel):
+    photo_ids:list[str]=Field(min_length=1,max_length=100)
 
 def _fsync_directory(path:Path):
     """Persist directory-entry changes after publishing or creating media files."""
@@ -807,39 +809,16 @@ def _web_statistics_for_events(events, days):
             stamp=int(payload.get("occurredAt") or 0)
             day_key=datetime.fromtimestamp(stamp/1000).strftime("%Y-%m-%d") if stamp>0 else ""
         except (TypeError,ValueError,OSError,OverflowError):
+            stamp=0
             day_key=""
-        bucket=daily.get(day_key)
-        if bucket is None:
-            continue
-        type_counts[event_type]=type_counts.get(event_type,0)+1
-        if event_type=="FEEDING":
-            totals["feeding_count"]+=1
-            if bucket: bucket["feeding_count"]+=1
-            try: amount=max(0,int(float(details.get("amountMl") or 0)))
-            except (TypeError,ValueError,OverflowError): amount=0
-            totals["milk_ml"]+=amount
-            if bucket: bucket["milk_ml"]+=amount
-        elif event_type=="SLEEP":
-            try: minutes=max(0,int(float(details.get("durationMinutes") or 0)))
-            except (TypeError,ValueError,OverflowError): minutes=0
-            totals["sleep_minutes"]+=minutes
-            if bucket: bucket["sleep_minutes"]+=minutes
-        elif event_type=="SOLID_FOOD":
-            totals["solid_food_count"]+=1
-            if bucket: bucket["solid_food_count"]+=1
-        elif event_type=="SUPPLEMENT":
-            totals["supplement_count"]+=1
-            if bucket: bucket["supplement_count"]+=1
-        elif event_type=="DIAPER":
-            totals["diaper_count"]+=1
-            if bucket: bucket["diaper_count"]+=1
-        elif event_type=="VACCINE":
-            totals["vaccine_count"]+=1
-            if bucket: bucket["vaccine_count"]+=1
-        elif event_type=="GROWTH":
-            totals["growth_count"]+=1
-            if bucket: bucket["growth_count"]+=1
+
+        # Keep the growth curve independent from the short daily-statistics window.
+        # Families often have only a handful of measurements, spread across months.
+        if event_type=="GROWTH" and stamp>0:
             point={"occurred_at":stamp}
+            baby_id=payload.get("babyId") or details.get("babyId")
+            if baby_id:
+                point["baby_id"]=str(baby_id)
             for key in ("weightGrams","lengthCm","headCircumferenceCm"):
                 try:
                     value=float(details.get(key) or 0)
@@ -850,9 +829,41 @@ def _web_statistics_for_events(events, days):
                     pass
             if len(point)>1:
                 growth.append(point)
+
+        bucket=daily.get(day_key)
+        if bucket is None:
+            continue
+        type_counts[event_type]=type_counts.get(event_type,0)+1
+        if event_type=="FEEDING":
+            totals["feeding_count"]+=1
+            bucket["feeding_count"]+=1
+            try: amount=max(0,int(float(details.get("amountMl") or 0)))
+            except (TypeError,ValueError,OverflowError): amount=0
+            totals["milk_ml"]+=amount
+            bucket["milk_ml"]+=amount
+        elif event_type=="SLEEP":
+            try: minutes=max(0,int(float(details.get("durationMinutes") or 0)))
+            except (TypeError,ValueError,OverflowError): minutes=0
+            totals["sleep_minutes"]+=minutes
+            bucket["sleep_minutes"]+=minutes
+        elif event_type=="SOLID_FOOD":
+            totals["solid_food_count"]+=1
+            bucket["solid_food_count"]+=1
+        elif event_type=="SUPPLEMENT":
+            totals["supplement_count"]+=1
+            bucket["supplement_count"]+=1
+        elif event_type=="DIAPER":
+            totals["diaper_count"]+=1
+            bucket["diaper_count"]+=1
+        elif event_type=="VACCINE":
+            totals["vaccine_count"]+=1
+            bucket["vaccine_count"]+=1
+        elif event_type=="GROWTH":
+            totals["growth_count"]+=1
+            bucket["growth_count"]+=1
     return {"days":days,"from":start.strftime("%Y-%m-%d"),"to":today.strftime("%Y-%m-%d"),
         "totals":totals,"type_counts":type_counts,"daily":list(daily.values()),
-        "growth":sorted(growth,key=lambda item:item["occurred_at"])[-30:]}
+        "growth":sorted(growth,key=lambda item:item["occurred_at"])[-120:]}
 
 
 @app.get("/api/web/statistics")
@@ -877,12 +888,19 @@ def web_statistics(response:Response,days:int=30,uid:str=Depends(current_user)):
 @app.get("/api/web/overview")
 def web_overview(response:Response,uid:str=Depends(current_user),
     event_limit:int=50,event_offset:int=0,photo_limit:int=60,photo_offset:int=0,
-    event_from:int|None=None,event_to:int|None=None,photo_from:int|None=None,photo_to:int|None=None):
+    event_from:int|None=None,event_to:int|None=None,photo_from:int|None=None,photo_to:int|None=None,
+    event_types:str|None=None):
     response.headers["Cache-Control"]="no-store"
     if not 1<=event_limit<=100 or not 1<=photo_limit<=120 or event_offset<0 or photo_offset<0:
         raise HTTPException(422,"分页参数无效")
     for start,end in ((event_from,event_to),(photo_from,photo_to)):
         if start is not None and end is not None and start>end: raise HTTPException(422,"日期范围无效")
+    allowed_types={"FEEDING","DIAPER","SLEEP","TEMPERATURE","GROWTH","SOLID_FOOD","SUPPLEMENT","VACCINE"}
+    selected_types=None
+    if event_types:
+        selected_types={item.strip().upper() for item in event_types.split(",") if item.strip()}
+        if not selected_types or not selected_types.issubset(allowed_types):
+            raise HTTPException(422,"记录类型筛选参数无效")
     profile,family=_web_family(uid); fid=family["id"]
     with connect() as db:
         rows=db.execute("SELECT entity_type,entity_id,payload,version,updated_at FROM records WHERE family_id=? AND deleted=0 AND entity_type IN ('baby','event','photo')",(fid,)).fetchall()
@@ -900,22 +918,112 @@ def web_overview(response:Response,uid:str=Depends(current_user),
             events.append(item)
         elif row["entity_type"]=="photo":
             item["photo_url"]=f"/api/photos/{row['entity_id']}?family_id={fid}"
+            item["download_url"]=f"/api/web/photos/{row['entity_id']}/download"
             photos.append(item)
     photo_files={r["id"]:r for r in photo_rows}
     for item in photos:
         meta=photo_files.get(item["id"])
-        if meta: item["mime_type"]=meta["mime_type"]; item["size_bytes"]=meta["size_bytes"]
-        else: item["missing_file"]=True
+        if meta:
+            item["mime_type"]=meta["mime_type"]; item["size_bytes"]=meta["size_bytes"]
+        else:
+            item["missing_file"]=True
     events.sort(key=lambda x:(int(x["payload"].get("occurredAt") or 0),x["id"]),reverse=True)
     photos.sort(key=lambda x:(int(x["payload"].get("takenAt") or 0),x["id"]),reverse=True)
-    event_filtered=[x for x in events if (event_from is None or int(x["payload"].get("occurredAt") or 0)>=event_from) and (event_to is None or int(x["payload"].get("occurredAt") or 0)<event_to)]
-    photo_filtered=[x for x in photos if (photo_from is None or int(x["payload"].get("takenAt") or 0)>=photo_from) and (photo_to is None or int(x["payload"].get("takenAt") or 0)<photo_to)]
+    event_filtered=[x for x in events
+        if (event_from is None or int(x["payload"].get("occurredAt") or 0)>=event_from)
+        and (event_to is None or int(x["payload"].get("occurredAt") or 0)<event_to)
+        and (selected_types is None or str(x["payload"].get("eventType") or "").upper() in selected_types)]
+    photo_filtered=[x for x in photos if
+        (photo_from is None or int(x["payload"].get("takenAt") or 0)>=photo_from)
+        and (photo_to is None or int(x["payload"].get("takenAt") or 0)<photo_to)]
     return {"user":{"username":profile["username"]},"family":family,
         "counts":{"babies":len(babies),"events":len(events),"photos":len(photos)},
         "babies":babies,"events":event_filtered[event_offset:event_offset+event_limit],
         "photos":photo_filtered[photo_offset:photo_offset+photo_limit],
         "pagination":{"events":{"total":len(event_filtered),"offset":event_offset,"limit":event_limit,"has_more":event_offset+event_limit<len(event_filtered)},
                       "photos":{"total":len(photo_filtered),"offset":photo_offset,"limit":photo_limit,"has_more":photo_offset+photo_limit<len(photo_filtered)}}}
+
+
+def _web_photo_for_download(photo_id:str, uid:str):
+    try:
+        safe_photo_id=str(uuid.UUID(photo_id))
+    except ValueError:
+        raise HTTPException(422,"照片 ID 无效")
+    _profile,family=_web_family(uid)
+    fid=family["id"]
+    with connect() as db:
+        row=db.execute(
+            "SELECT p.relative_path,p.mime_type,p.size_bytes,r.payload "
+            "FROM photos p JOIN records r ON r.entity_id=p.id AND r.family_id=p.family_id "
+            "WHERE p.id=? AND p.family_id=? AND r.entity_type='photo' AND r.deleted=0",
+            (safe_photo_id,fid)
+        ).fetchone()
+    if not row:
+        raise HTTPException(404,"照片不存在或已删除")
+    try:
+        relative=Path(row["relative_path"])
+        path=(PHOTO_DIR/relative).resolve(strict=True)
+        if relative.is_absolute() or ".." in relative.parts or len(relative.parts)!=2 or relative.parts[0]!=fid:
+            raise ValueError("unsafe photo path")
+        if (PHOTO_DIR/fid).resolve() not in path.parents or not path.is_file():
+            raise ValueError("photo path is outside its family folder")
+        size_bytes=int(row["size_bytes"] or 0)
+        if size_bytes<=0 or path.stat().st_size!=size_bytes:
+            raise ValueError("photo size does not match its metadata")
+    except (OSError,RuntimeError,TypeError,ValueError,OverflowError):
+        raise HTTPException(409,"照片文件缺失、损坏或路径无效，无法下载")
+    try:
+        payload=json.loads(row["payload"])
+        taken_at=int(payload.get("takenAt") or 0)
+    except (TypeError,ValueError):
+        taken_at=0
+    ext=path.suffix.lower()
+    if ext not in {".jpg",".jpeg",".png",".webp",".heic",".heif"}:
+        ext={"image/jpeg":".jpg","image/png":".png","image/webp":".webp","image/heic":".heic","image/heif":".heif"}.get(row["mime_type"],".jpg")
+    date_label=time.strftime("%Y%m%d",time.localtime(taken_at/1000)) if taken_at>0 else "undated"
+    return safe_photo_id,fid,path,str(row["mime_type"]),f"BabyLog-{date_label}-{safe_photo_id[:8]}{ext}",size_bytes
+
+
+@app.get("/api/web/photos/{photo_id}/download")
+def web_photo_download(photo_id:str,uid:str=Depends(current_user)):
+    _photo_id,_fid,path,mime_type,filename,_size=_web_photo_for_download(photo_id,uid)
+    return FileResponse(path,media_type=mime_type,filename=filename,
+        headers={"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"})
+
+
+@app.post("/api/web/photos/download")
+def web_photos_download(body:WebPhotoDownloadRequest,uid:str=Depends(current_user)):
+    photo_ids=[]
+    for raw_id in body.photo_ids:
+        try:
+            photo_id=str(uuid.UUID(raw_id))
+        except (ValueError,TypeError,AttributeError):
+            raise HTTPException(422,"照片 ID 无效")
+        if photo_id not in photo_ids:
+            photo_ids.append(photo_id)
+    if len(photo_ids)>100:
+        raise HTTPException(422,"一次最多下载 100 张照片")
+    resolved=[]
+    for photo_id in photo_ids:
+        resolved.append(_web_photo_for_download(photo_id,uid))
+    total_bytes=sum(item[5] for item in resolved)
+    if total_bytes>512*1024*1024:
+        raise HTTPException(413,"所选照片总大小超过 512 MB，请分批下载")
+    DATA_DIR.mkdir(parents=True,exist_ok=True)
+    fd,temp_name=tempfile.mkstemp(prefix="babylog-photos-",suffix=".zip",dir=DATA_DIR)
+    os.close(fd)
+    try:
+        with zipfile.ZipFile(temp_name,"w",compression=zipfile.ZIP_STORED) as archive:
+            for _photo_id,_fid,path,_mime_type,filename,_size in resolved:
+                archive.write(path,arcname=filename)
+    except Exception:
+        Path(temp_name).unlink(missing_ok=True)
+        raise
+    filename=f"BabyLog-相册-{time.strftime('%Y%m%d-%H%M%S')}.zip"
+    return FileResponse(temp_name,media_type="application/zip",filename=filename,
+        headers={"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"},
+        background=BackgroundTask(lambda:Path(temp_name).unlink(missing_ok=True)))
+
 
 @app.get("/api/web/export")
 def web_export(include_photos:bool=False,uid:str=Depends(current_user)):
