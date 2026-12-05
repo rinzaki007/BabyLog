@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.content.ContentValues
 import android.provider.MediaStore
 import androidx.activity.ComponentActivity
+import androidx.core.view.WindowCompat
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -132,6 +133,9 @@ class MainActivity : ComponentActivity() {
     private lateinit var database: BabyLogDatabase
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Every BabyLog theme uses a light surface palette, so keep status-bar
+        // glyphs dark and readable over the edge-to-edge page background.
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = true
         database = Room.databaseBuilder(applicationContext, BabyLogDatabase::class.java, "babylog.db")
             .addMigrations(BabyLogDatabase.MIGRATION_1_2, BabyLogDatabase.MIGRATION_2_3, BabyLogDatabase.MIGRATION_3_4, BabyLogDatabase.MIGRATION_4_5, BabyLogDatabase.MIGRATION_5_6, BabyLogDatabase.MIGRATION_6_7)
             .enableMultiInstanceInvalidation().build()
