@@ -237,6 +237,11 @@ interface BabyLogDao {
     @Query("SELECT * FROM baby_photos")
     suspend fun getAllPhotos(): List<BabyPhotoEntity>
 
+    // Count all active photos whose original is no longer stored on this device.
+    // Conflict-state photos may still have their only original on the old NAS.
+    @Query("SELECT COUNT(*) FROM baby_photos WHERE deletedAt IS NULL AND originalOnDevice = 0")
+    suspend fun cloudOnlyOriginalPhotoCount(): Int
+
     @Query("SELECT COUNT(*) FROM sync_operations WHERE status = 'PENDING'")
     suspend fun pendingOperationCount(): Int
 

@@ -212,6 +212,38 @@ internal fun canSwitchAccountWithConflicts(
     conflictReasons: List<String?>
 ): Boolean = pendingCount == 0 && conflictReasons.all(::isFamilyOwnershipConflict)
 
+/**
+ * Prevents a fresh login from silently replacing the active data owner when the
+ * previous token is unreadable (for example after an Android Keystore change).
+ * Re-authenticating into the same server + family is safe; changing identity is
+ * allowed only after queued writes are drained/quarantined and cloud-only originals
+ * are no longer the sole copy of local photos.
+ */
+internal fun syncSessionSwitchBlockReason(
+    currentServer: String,
+    currentFamilyId: String,
+    targetServer: String,
+    targetFamilyId: String,
+    cloudOnlyPhotoCount: Int,
+    pendingCount: Int,
+    conflictReasons: List<String?>
+): String? {
+    require(cloudOnlyPhotoCount >= 0 && pendingCount >= 0)
+    val sameSession = currentServer.trim().trimEnd('/') == targetServer.trim().trimEnd('/') &&
+        currentFamilyId.isNotBlank() && currentFamilyId == targetFamilyId
+    if (sameSession) return null
+
+    return when {
+        cloudOnlyPhotoCount > 0 ->
+            "本机还有 $cloudOnlyPhotoCount 张照片原图仅保存在原 NAS。请先连接原 NAS，处理同步冲突并恢复所有原图后，再切换家庭或服务器。"
+        pendingCount > 0 ->
+            "本机还有 $pendingCount 项待同步项目，请先连接原家庭并完成同步，再切换账号或服务器。"
+        conflictReasons.any { !isFamilyOwnershipConflict(it) } ->
+            "还有非家庭归属类冲突，请先查看详情并处理后再切换账号或服务器。"
+        else -> null
+    }
+}
+
 internal fun canSubmitAuthoritativeSnapshot(
     babyFamilyIds: List<String>,
     activeFamilyId: String
