@@ -22,6 +22,14 @@ class EventEditorMilkAmountTest {
     }
 
     @Test
+    fun requiresAtLeastOneDiaperCareSelection() {
+        assertEquals(false, isDiaperSelectionInvalid(true, false))
+        assertEquals(false, isDiaperSelectionInvalid(false, true))
+        assertEquals(false, isDiaperSelectionInvalid(true, true))
+        assertEquals(true, isDiaperSelectionInvalid(false, false))
+    }
+
+    @Test
     fun adjustsMilkByOneMilliliterWithoutRounding() {
         assertEquals(89, adjustMilkAmount(90, -1, 300))
         assertEquals(91, adjustMilkAmount(90, 1, 300))
