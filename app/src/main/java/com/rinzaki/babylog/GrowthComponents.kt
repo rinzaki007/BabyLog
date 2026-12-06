@@ -238,43 +238,27 @@ private fun PeriodTrendSummary(
                     } else {
                         point.startDate.format(DateTimeFormatter.ofPattern("yyyy年M月", Locale.CHINA))
                     }
-                    Text(
-                        "$label · ${"%.1f".format(Locale.CHINA, point.value)} $unit",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        if (point.observationCount > 0) "相关记录 ${point.observationCount} 条" else "暂无相关记录",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    periodTrendDailyAverage(point)?.let { dailyAverage ->
-                        Text(
-                            "日均 ${"%.1f".format(Locale.CHINA, dailyAverage)} $unit/天（按覆盖天数计算）",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                    val dailyAverageLabel = periodTrendDailyAverage(point)?.let { dailyAverage ->
+                        "日均 ${"%.1f".format(Locale.CHINA, dailyAverage)} $unit/天（按覆盖天数计算）"
                     }
-                    if (
+                    val incompleteComparisonHint = if (
                         selectedPeriodIndex > 0 &&
                         (!point.isComplete || !allPeriods[selectedPeriodIndex - 1].isComplete)
                     ) {
-                        Text(
-                            "当前或上一周期不是完整自然${period}，暂不直接比较总量",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    selectedComparison?.let { comparison ->
+                        "当前或上一周期不是完整自然${period}，暂不直接比较总量"
+                    } else null
+                    val comparisonLabel = selectedComparison?.let { comparison ->
                         val sign = if (comparison.change > 0f) "+" else ""
                         val activeSign = if (comparison.nonZeroDaysChange > 0) "+" else ""
-                        Text(
-                            "较上一${if (period == "周") "周" else "月"} · 变化 $sign${"%.1f".format(Locale.CHINA, comparison.change)} $unit · 非零日 $activeSign${comparison.nonZeroDaysChange} 天",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        "较上一${if (period == "周") "周" else "月"} · 变化 $sign${"%.1f".format(Locale.CHINA, comparison.change)} $unit · 非零日 $activeSign${comparison.nonZeroDaysChange} 天"
                     }
+                    SelectedPeriodTrendDetails(
+                        title = "$label · ${"%.1f".format(Locale.CHINA, point.value)} $unit",
+                        observationLabel = if (point.observationCount > 0) "相关记录 ${point.observationCount} 条" else "暂无相关记录",
+                        dailyAverageLabel = dailyAverageLabel,
+                        incompleteComparisonHint = incompleteComparisonHint,
+                        comparisonLabel = comparisonLabel
+                    )
                 }
                 Text(
                     "首尾周期可能不完整；无相关记录的日期按 0 统计，有记录但指标值为 0 会保留记录条数。日均按实际覆盖天数计算，比较不同长度的月份时可结合日均值理解总量变化。非零日按所选指标累计值大于 0 的日期统计。点击周期可查看与上一周期的变化。",
