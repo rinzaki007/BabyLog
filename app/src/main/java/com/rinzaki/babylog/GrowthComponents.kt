@@ -609,29 +609,9 @@ internal fun GrowthSection(baby: BabyEntity, events: List<BabyEventEntity>) {
                     }
                 }
                 selectedAssessment?.let { assessment ->
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f)
-                    ) {
-                        Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text("宝宝在同月龄参考人群中的位置", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text(readableGrowthPosition(assessment.bandLabel), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
-                            }
-                            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text("参考中间值", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text(String.format(Locale.CHINA, "%.2f %s", assessment.medianValue, unit), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                            }
-                        }
-                    }
-                    Text(
-                        "这是与同月龄同性别参考分布的对照，不代表健康诊断。",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    GrowthAssessmentSummaryCard(
+                        positionLabel = readableGrowthPosition(assessment.bandLabel),
+                        medianValueLabel = String.format(Locale.CHINA, "%.2f %s", assessment.medianValue, unit)
                     )
                     selectedReference?.let { reference ->
                         selectedPoint?.let { point ->
