@@ -249,7 +249,7 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
                                         modifier = Modifier.fillMaxWidth(),
                                         label = { Text("时长（分钟，可选）") },
                                         supportingText = { Text("记录亲喂时间；也可以只填写奶量。") },
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                                         singleLine = true
                                     )
                                     Text("常用时长 · 分钟", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
