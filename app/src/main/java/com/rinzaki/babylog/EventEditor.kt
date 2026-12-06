@@ -201,6 +201,15 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
                                     options = listOf("30", "60", "90", "120", "150", "180", "210", "240").map { "$it ml" },
                                     selected = "$selectedMilkMl ml"
                                 ) { selected -> amountText = selected.removeSuffix(" ml") }
+                                OutlinedTextField(
+                                    value = amountText,
+                                    onValueChange = { raw -> amountText = sanitizeMilkAmountInput(raw) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    label = { Text(if (feedingMethod == "母乳") "直接输入奶量（ml，可选）" else "直接输入奶量（ml）") },
+                                    supportingText = { Text("可输入 1–1000 ml，也可使用快捷档位或下方按钮调整。") },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                                    singleLine = true
+                                )
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -717,6 +726,9 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
 
 
 
+
+internal fun sanitizeMilkAmountInput(raw: String): String =
+    raw.filter(Char::isDigit).take(4)
 
 internal fun adjustSleepDuration(current: Int, delta: Int): Int =
     (current.toLong() + delta.toLong()).coerceIn(10L, 720L).toInt()

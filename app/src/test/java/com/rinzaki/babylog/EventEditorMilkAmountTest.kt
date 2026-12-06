@@ -5,6 +5,14 @@ import org.junit.Test
 
 class EventEditorMilkAmountTest {
     @Test
+    fun sanitizesDirectMilkAmountInputToDigitsAndFourCharacters() {
+        assertEquals("90", sanitizeMilkAmountInput("90"))
+        assertEquals("105", sanitizeMilkAmountInput("1a0.5"))
+        assertEquals("1000", sanitizeMilkAmountInput("10000"))
+        assertEquals("", sanitizeMilkAmountInput(""))
+    }
+
+    @Test
     fun adjustsMilkByOneMilliliterWithoutRounding() {
         assertEquals(89, adjustMilkAmount(90, -1, 300))
         assertEquals(91, adjustMilkAmount(90, 1, 300))
