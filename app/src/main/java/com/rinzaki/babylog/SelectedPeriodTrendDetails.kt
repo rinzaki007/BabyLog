@@ -16,7 +16,7 @@ internal fun SelectedPeriodTrendDetails(
     incompleteComparisonHint: String?,
     comparisonLabel: String?
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
             title,
             style = MaterialTheme.typography.bodySmall,
