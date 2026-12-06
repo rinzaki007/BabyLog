@@ -906,7 +906,7 @@ private fun BabyLogApp(dao: BabyLogDao) {
 
     if ((addingEvent != null || editingEvent != null) && baby != null) {
         val currentEvent = editingEvent
-        EventEditor(currentEvent?.eventType ?: addingEvent!!, existing = currentEvent, onDismiss = { if (!savingEvent) { addingEvent = null; editingEvent = null } }, saving = savingEvent) { type, payload, occurredAt, keepOpen ->
+        EventEditor(currentEvent?.eventType ?: addingEvent!!, existing = currentEvent, onDismiss = { if (!savingEvent) { addingEvent = null; editingEvent = null } }, saving = savingEvent) { type, payload, occurredAt, keepOpen, onComplete ->
             if (savingEvent) return@EventEditor
             savingEvent = true
             val now = System.currentTimeMillis()
@@ -926,11 +926,13 @@ private fun BabyLogApp(dao: BabyLogDao) {
                             Toast.makeText(appContext, "记录已保存到本机，但同步任务创建失败，请稍后重试", Toast.LENGTH_LONG).show()
                         }
                     }
+                    onComplete(true)
                     if (!keepOpen) {
                         addingEvent = null
                         editingEvent = null
                     }
                 } catch (error: Exception) {
+                    onComplete(false)
                     Toast.makeText(appContext, "保存记录失败，请检查后重试", Toast.LENGTH_LONG).show()
                 } finally {
                     savingEvent = false
