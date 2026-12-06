@@ -297,8 +297,6 @@ internal fun VaccinePage(events: List<BabyEventEntity>, birthDate: LocalDate, se
     var visibleHistoryCount by remember { mutableStateOf(6) }
     var showHistory by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("疫苗接种档案", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        Text("独立管理宝宝每一次接种，方便长期查询和核对。", color = MaterialTheme.colorScheme.onSurfaceVariant)
         Button(
             onClick = {
                 editing = null
