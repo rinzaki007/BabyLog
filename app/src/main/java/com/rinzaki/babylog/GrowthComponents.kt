@@ -247,7 +247,8 @@ private fun PeriodTrendSummary(
                     ) {
                         "当前或上一周期不是完整自然${period}，暂不直接比较总量"
                     } else null
-                    val comparisonLabel = selectedComparison?.let { comparison ->                        val sign = if (comparison.change > 0f) "+" else ""
+                    val comparisonLabel = selectedComparison?.let { comparison ->
+                        val sign = if (comparison.change > 0f) "+" else ""
                         val activeSign = if (comparison.nonZeroDaysChange > 0) "+" else ""
                         "较上一${if (period == "周") "周" else "月"} · 变化 $sign${"%.1f".format(Locale.CHINA, comparison.change)} $unit · 非零日 $activeSign${comparison.nonZeroDaysChange} 天"
                     }
@@ -496,7 +497,8 @@ internal fun GrowthSection(baby: BabyEntity, events: List<BabyEventEntity>) {
                                 moveTo(coords.first().x, coords.first().y)
                                 // Connect actual observations directly; a smoothed curve can imply
                                 // intermediate growth values that were never measured.
-                                coords.drop(1).forEach { point -> lineTo(point.x, point.y) }                            }
+                                coords.drop(1).forEach { point -> lineTo(point.x, point.y) }
+                            }
                             drawPath(linePath, chartSecondary, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
                         }
                         coords.forEachIndexed { index, point ->
