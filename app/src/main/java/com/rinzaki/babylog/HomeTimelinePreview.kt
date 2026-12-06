@@ -37,7 +37,7 @@ internal data class HomeTimelinePresentation(
     val emoji: String
 )
 
-internal fun latestHomeTimelineEvents(events: List<BabyEventEntity>, limit: Int = 5): List<BabyEventEntity> =
+internal fun latestHomeTimelineEvents(events: List<BabyEventEntity>, limit: Int = 3): List<BabyEventEntity> =
     events.sortedByDescending { it.occurredAt }.take(limit.coerceAtLeast(0))
 
 internal fun homeTimelinePresentation(event: BabyEventEntity): HomeTimelinePresentation {
