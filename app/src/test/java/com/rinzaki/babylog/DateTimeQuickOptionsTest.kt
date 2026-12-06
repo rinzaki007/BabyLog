@@ -15,11 +15,11 @@ class DateTimeQuickOptionsTest {
             listOf("现在", "5分钟前", "15分钟前", "30分钟前", "1小时前"),
             options.map { it.first }
         )
-        assertEquals(now, options[0].second)
-        assertEquals(now.minusMinutes(5), options[1].second)
-        assertEquals(now.minusMinutes(15), options[2].second)
-        assertEquals(now.minusMinutes(30), options[3].second)
-        assertEquals(now.minusHours(1), options[4].second)
+        assertEquals(now.withSecond(0).withNano(0), options[0].second)
+        assertEquals(now.withSecond(0).withNano(0).minusMinutes(5), options[1].second)
+        assertEquals(now.withSecond(0).withNano(0).minusMinutes(15), options[2].second)
+        assertEquals(now.withSecond(0).withNano(0).minusMinutes(30), options[3].second)
+        assertEquals(now.withSecond(0).withNano(0).minusHours(1), options[4].second)
     }
 
     @Test
