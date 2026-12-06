@@ -291,7 +291,7 @@ internal fun TodaySummary(events: List<BabyEventEntity>, onSelect: (String) -> U
 @Composable
 internal fun SummaryPill(emoji: String, label: String, value: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     Column(
-        modifier.fillMaxWidth().heightIn(min = 68.dp)
+        modifier.fillMaxWidth().heightIn(min = 58.dp)
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
             .semantics(mergeDescendants = true) {
                 contentDescription = summaryPillAccessibilityLabel(label, value)
@@ -305,7 +305,7 @@ internal fun SummaryPill(emoji: String, label: String, value: String, modifier: 
         Surface(
             shape = CircleShape,
             color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
-            modifier = Modifier.size(24.dp)
+            modifier = Modifier.size(20.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Text(emoji, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.clearAndSetSemantics {})
@@ -313,7 +313,7 @@ internal fun SummaryPill(emoji: String, label: String, value: String, modifier: 
         }
         Text(
             value,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -332,23 +332,23 @@ internal fun SummaryPill(emoji: String, label: String, value: String, modifier: 
 internal fun ActionCard(emoji: String, title: String, subtitle: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Card(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 100.dp),
+        modifier = modifier.heightIn(min = 84.dp),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.5.dp)
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 7.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(5.dp)
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Surface(
                 shape = RoundedCornerShape(15.dp),
                 color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f),
-                modifier = Modifier.size(40.dp)
+                modifier = Modifier.size(32.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Text(emoji, style = MaterialTheme.typography.titleLarge, modifier = Modifier.clearAndSetSemantics {})
+                    Text(emoji, style = MaterialTheme.typography.titleMedium, modifier = Modifier.clearAndSetSemantics {})
                 }
             }
             Text(
