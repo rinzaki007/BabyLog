@@ -20,3 +20,13 @@ internal fun parseOptionalMeasurement(
     }
     return value
 }
+
+/** Shows inline feedback only after an optional measurement contains invalid input. */
+internal fun isOptionalMeasurementInvalid(
+    raw: String,
+    label: String,
+    minimum: Double,
+    maximum: Double
+): Boolean = raw.isNotBlank() && runCatching {
+    parseOptionalMeasurement(raw, label, minimum, maximum)
+}.isFailure
