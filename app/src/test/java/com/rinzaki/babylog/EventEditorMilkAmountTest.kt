@@ -13,6 +13,15 @@ class EventEditorMilkAmountTest {
     }
 
     @Test
+    fun validatesMilkAmountAsTheUserTypes() {
+        assertEquals(false, isMilkAmountInputInvalid(""))
+        assertEquals(false, isMilkAmountInputInvalid("1"))
+        assertEquals(false, isMilkAmountInputInvalid("1000"))
+        assertEquals(true, isMilkAmountInputInvalid("0"))
+        assertEquals(true, isMilkAmountInputInvalid("1001"))
+    }
+
+    @Test
     fun adjustsMilkByOneMilliliterWithoutRounding() {
         assertEquals(89, adjustMilkAmount(90, -1, 300))
         assertEquals(91, adjustMilkAmount(90, 1, 300))
