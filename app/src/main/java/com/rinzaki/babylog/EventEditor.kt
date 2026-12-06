@@ -201,12 +201,19 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
                                     options = listOf("30", "60", "90", "120", "150", "180", "210", "240").map { "$it ml" },
                                     selected = "$selectedMilkMl ml"
                                 ) { selected -> amountText = selected.removeSuffix(" ml") }
+                                val milkAmountInputInvalid = isMilkAmountInputInvalid(amountText)
                                 OutlinedTextField(
                                     value = amountText,
                                     onValueChange = { raw -> amountText = sanitizeMilkAmountInput(raw) },
                                     modifier = Modifier.fillMaxWidth(),
                                     label = { Text(if (feedingMethod == "母乳") "直接输入奶量（ml，可选）" else "直接输入奶量（ml）") },
-                                    supportingText = { Text("可输入 1–1000 ml，也可使用快捷档位或下方按钮调整。") },
+                                    isError = milkAmountInputInvalid,
+                                    supportingText = {
+                                        Text(
+                                            if (milkAmountInputInvalid) "奶量需填写 1–1000 ml"
+                                            else "可输入 1–1000 ml，也可使用快捷档位或下方按钮调整。"
+                                        )
+                                    },
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                                     singleLine = true
                                 )
@@ -726,6 +733,9 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
 
 
 
+
+internal fun isMilkAmountInputInvalid(raw: String): Boolean =
+    raw.isNotBlank() && (raw.toIntOrNull()?.let { it !in 1..1000 } ?: true)
 
 internal fun sanitizeMilkAmountInput(raw: String): String =
     raw.filter(Char::isDigit).take(4)
