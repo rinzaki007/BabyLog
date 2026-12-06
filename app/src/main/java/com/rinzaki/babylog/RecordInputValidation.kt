@@ -21,3 +21,6 @@ internal fun parseSleepDuration(raw: String): Int {
     }
     return duration
 }
+
+internal fun isSleepDurationInputInvalid(raw: String): Boolean =
+    raw.isNotBlank() && runCatching { parseSleepDuration(raw) }.isFailure
