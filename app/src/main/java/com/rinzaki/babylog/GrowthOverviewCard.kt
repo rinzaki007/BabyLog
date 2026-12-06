@@ -1,4 +1,4 @@
-package com.rinziaki.babylog
+package com.rinzaki.babylog
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
