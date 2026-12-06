@@ -49,7 +49,7 @@ internal fun homeStageProfile(
 
 internal fun orderedHomeShortcuts(profile: HomeStageProfile): List<HomeShortcut> {
     val shortcuts = listOf(
-        HomeShortcut("🍼", "喂养", "多种喂养方式", "FEEDING"),
+        HomeShortcut("🍼", "喂养", "配方奶与奶量", "FEEDING"),
         HomeShortcut("🥣", "辅食", "食物与进食情况", "SOLID_FOOD"),
         HomeShortcut("🧴", "补充记录", "AD、D3、饮水等", "SUPPLEMENT"),
         HomeShortcut("🌿", "大小便", "护理情况", "DIAPER"),
@@ -57,5 +57,5 @@ internal fun orderedHomeShortcuts(profile: HomeStageProfile): List<HomeShortcut>
         HomeShortcut("📏", "成长测量", "体重身长", "GROWTH")
     )
     val priorities = profile.priorityEventTypes.withIndex().associate { it.value to it.index }
-    return shortcuts.sortedBy { priorities[it.eventType] ?: Int.MAX_VALUE }
+    return shortcuts.sortedBy { if (it.eventType == "FEEDING") -1 else priorities[it.eventType] ?: Int.MAX_VALUE }
 }
