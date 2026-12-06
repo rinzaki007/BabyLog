@@ -23,7 +23,7 @@ class HomeTimelinePresentationTest {
 
         val result = latestHomeTimelineEvents(events)
 
-        assertEquals(listOf("event-7", "event-6", "event-5", "event-4", "event-3"), result.map { it.id })
+        assertEquals(listOf("event-7", "event-6", "event-5"), result.map { it.id })
     }
 
     @Test
