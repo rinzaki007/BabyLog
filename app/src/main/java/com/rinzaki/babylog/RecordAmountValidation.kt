@@ -9,3 +9,8 @@ internal fun parseOptionalRecordAmount(raw: String, label: String, max: Double):
     }
     return amount
 }
+
+
+/** Shows inline feedback for malformed or out-of-range optional quantities without flagging blanks. */
+internal fun isOptionalRecordAmountInvalid(raw: String, label: String, max: Double): Boolean =
+    raw.isNotBlank() && runCatching { parseOptionalRecordAmount(raw, label, max) }.isFailure
