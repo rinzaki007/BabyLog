@@ -598,67 +598,27 @@ private fun BabyLogApp(dao: BabyLogDao) {
                         }
                     }
                     if (page == 1) item {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(7.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                OutlinedButton(
-                                    onClick = { showStartDatePicker = true },
-                                    modifier = Modifier.weight(1f),
-                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 7.dp)
-                                ) {
-                                    Text(
-                                        selectedStartDate?.format(DateTimeFormatter.ofPattern("M月d日", Locale.CHINA))?.let { "从 $it" } ?: "开始日期",
-                                        maxLines = 1
-                                    )
-                                }
-                                OutlinedButton(
-                                    onClick = { showEndDatePicker = true },
-                                    modifier = Modifier.weight(1f),
-                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 7.dp)
-                                ) {
-                                    Text(
-                                        selectedEndDate?.format(DateTimeFormatter.ofPattern("M月d日", Locale.CHINA))?.let { "至 $it" } ?: "结束日期",
-                                        maxLines = 1
-                                    )
-                                }
-                                if (selectedStartDate != null || selectedEndDate != null || selectedEventFilter != "全部") {
-                                    TextButton(
-                                        onClick = {
-                                            selectedStartDate = null
-                                            selectedEndDate = null
-                                            selectedEventFilter = "全部"
-                                        },
-                                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 7.dp)
-                                    ) { Text("重置") }
-                                }
+                        TimelineFilterControls(
+                            selectedStartDate = selectedStartDate,
+                            selectedEndDate = selectedEndDate,
+                            selectedEventFilter = selectedEventFilter,
+                            isDatePresetSelected = { preset ->
+                                timelineDatePresetIsSelected(preset, LocalDate.now(), selectedStartDate, selectedEndDate)
+                            },
+                            onStartDateClick = { showStartDatePicker = true },
+                            onEndDateClick = { showEndDatePicker = true },
+                            onDatePresetClick = { preset ->
+                                val range = timelineDateRangeForPreset(preset, LocalDate.now())
+                                selectedStartDate = range.first
+                                selectedEndDate = range.second
+                            },
+                            onCategoryClick = { category -> selectedEventFilter = category },
+                            onResetClick = {
+                                selectedStartDate = null
+                                selectedEndDate = null
+                                selectedEventFilter = "全部"
                             }
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                items(listOf("今天", "昨天", "本周", "本月", "近7天", "近30天", "近90天", "全部日期")) { preset ->
-                                    FilterChip(
-                                        selected = timelineDatePresetIsSelected(
-                                            preset, LocalDate.now(), selectedStartDate, selectedEndDate
-                                        ),
-                                        onClick = {
-                                            val range = timelineDateRangeForPreset(preset, LocalDate.now())
-                                            selectedStartDate = range.first
-                                            selectedEndDate = range.second
-                                        },
-                                        label = { Text(preset) }
-                                    )
-                                }
-                            }
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                                items(listOf("全部", "喂养", "辅食记录", "补充记录", "大小便", "睡眠", "体温记录", "成长测量", "成长里程碑", "成长足迹", "其他")) { category ->
-                                    FilterChip(
-                                        selected = selectedEventFilter == category,
-                                        onClick = { selectedEventFilter = category },
-                                        label = { Text(category) }
-                                    )
-                                }
-                            }
-                        }
+                        )
                     }
                     if (page == 1 && timelineEvents.isEmpty() && timelineLoading && timelineError == null) item {
                         Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
