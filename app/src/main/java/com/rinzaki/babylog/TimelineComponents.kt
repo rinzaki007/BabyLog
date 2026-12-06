@@ -12,10 +12,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -23,7 +26,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -58,6 +64,7 @@ internal fun TimelineDayHeader(date: LocalDate, count: Int) {
 @Composable
 internal fun EventCard(event: BabyEventEntity, modifier: Modifier = Modifier, onClick: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
     val payload = remember(event.payloadJson) { runCatching { JSONObject(event.payloadJson) }.getOrElse { JSONObject() } }
+    var showActions by remember(event.id) { mutableStateOf(false) }
     val (emoji, title, detail) = when (event.eventType) {
         "FEEDING" -> Triple("🍼", "喂养", feedingDescription(event.payloadJson))
         "DIAPER" -> {
@@ -117,19 +124,44 @@ internal fun EventCard(event: BabyEventEntity, modifier: Modifier = Modifier, on
                     )
                 }
             }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(0.dp)) {
-                IconButton(onClick = onEdit) {
+            Box {
+                IconButton(
+                    onClick = { showActions = true },
+                    modifier = Modifier.size(40.dp)
+                ) {
                     Icon(
-                        imageVector = Icons.Outlined.Edit,
-                        contentDescription = "编辑记录",
-                        tint = MaterialTheme.colorScheme.primary
+                        imageVector = Icons.Outlined.MoreVert,
+                        contentDescription = "更多记录操作",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                IconButton(onClick = onDelete) {
-                    Icon(
-                        imageVector = Icons.Outlined.DeleteOutline,
-                        contentDescription = "删除记录",
-                        tint = MaterialTheme.colorScheme.error
+                DropdownMenu(
+                    expanded = showActions,
+                    onDismissRequest = { showActions = false }
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("编辑记录") },
+                        leadingIcon = {
+                            Icon(Icons.Outlined.Edit, contentDescription = null)
+                        },
+                        onClick = {
+                            showActions = false
+                            onEdit()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("删除记录") },
+                        leadingIcon = {
+                            Icon(
+                                Icons.Outlined.DeleteOutline,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                        },
+                        onClick = {
+                            showActions = false
+                            onDelete()
+                        }
                     )
                 }
             }
