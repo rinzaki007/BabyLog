@@ -10,6 +10,10 @@ internal fun parseTemperatureC(raw: String): Double {
     return value
 }
 
+internal fun isTemperatureInputInvalid(raw: String): Boolean =
+    raw.isNotBlank() && runCatching { parseTemperatureC(raw) }.isFailure
+
+
 internal fun parseSleepDuration(raw: String): Int {
     val duration = raw.trim().toIntOrNull()
     require(duration != null && duration in 10..720) {
