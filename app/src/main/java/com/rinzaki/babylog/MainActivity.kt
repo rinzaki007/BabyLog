@@ -621,54 +621,26 @@ private fun BabyLogApp(dao: BabyLogDao) {
                         )
                     }
                     if (page == 1 && timelineEvents.isEmpty() && timelineLoading && timelineError == null) item {
-                        Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-                            Row(
-                                Modifier.fillMaxWidth().padding(22.dp),
-                                horizontalArrangement = Arrangement.Center,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                CircularProgressIndicator(modifier = Modifier.size(26.dp), strokeWidth = 3.dp)
-                                Spacer(Modifier.width(12.dp))
-                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text("正在整理成长足迹", fontWeight = FontWeight.SemiBold)
-                                    Text("马上就好…", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                                }
-                            }
-                        }
+                        TimelineLoadingState()
                     }
                     if (page == 1 && timelineError != null) item {
-                        Card(shape = RoundedCornerShape(18.dp)) {
-                            Column(
-                                Modifier.fillMaxWidth().padding(20.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Text("暂时无法加载成长足迹", fontWeight = FontWeight.SemiBold)
-                                Text(timelineError ?: "加载失败，请重试", color = MaterialTheme.colorScheme.error)
-                                OutlinedButton(
-                                    enabled = !timelineLoading,
-                                    onClick = { timelineRetryToken++ },
-                                    modifier = Modifier.fillMaxWidth()
-                                ) { Text("重试") }
-                            }
-                        }
+                        TimelineErrorState(
+                            message = timelineError ?: "加载失败，请重试",
+                            isLoading = timelineLoading,
+                            onRetry = { timelineRetryToken++ }
+                        )
                     }
                     if (page == 1 && timelineEvents.isEmpty() && !timelineLoading && timelineError == null) {
                         item {
-                            Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-                                Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    if (selectedTheme == BabyLogThemeStyle.DEFAULT) {
-                                        Text("🌱", style = MaterialTheme.typography.headlineLarge)
-                                    } else {
-                                        ThemeCharacterIllustration(selectedTheme, Modifier.size(84.dp))
-                                    }
-                                    val emptyState = timelineEmptyState(
-                                        hasDateFilter = selectedStartDate != null || selectedEndDate != null,
-                                        selectedFilter = selectedEventFilter
-                                    )
-                                    Text(emptyState.title, fontWeight = FontWeight.SemiBold)
-                                    Text(emptyState.description, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                            }
+                            val emptyState = timelineEmptyState(
+                                hasDateFilter = selectedStartDate != null || selectedEndDate != null,
+                                selectedFilter = selectedEventFilter
+                            )
+                            TimelineEmptyStateContent(
+                                theme = selectedTheme,
+                                title = emptyState.title,
+                                description = emptyState.description
+                            )
                         }
                     } else if (page == 1) itemsIndexed(timelineEvents, key = { _, event -> event.id }) { index, event ->
                         val zone = ZoneId.systemDefault()
