@@ -460,12 +460,19 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
                         ) {
                             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text("体温", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                                val temperatureInputInvalid = isTemperatureInputInvalid(temperatureC)
                                 OutlinedTextField(
                                     value = temperatureC,
                                     onValueChange = { raw -> temperatureC = raw.filter { it.isDigit() || it == '.' || it == ',' }.replace(',', '.') },
                                     modifier = Modifier.fillMaxWidth(),
                                     label = { Text("体温（℃）") },
-                                    supportingText = { Text("记录实际测量值，例如 36.8 ℃") },
+                                    isError = temperatureInputInvalid,
+                                    supportingText = {
+                                        Text(
+                                            if (temperatureInputInvalid) "体温请填写 30.0–45.0 ℃ 的有效数值"
+                                            else "记录实际测量值，例如 36.8 ℃（范围 30.0–45.0 ℃）"
+                                        )
+                                    },
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
                                     singleLine = true
                                 )
