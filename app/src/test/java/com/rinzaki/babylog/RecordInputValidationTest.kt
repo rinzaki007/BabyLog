@@ -40,6 +40,18 @@ class RecordInputValidationTest {
     }
 
     @Test
+    fun temperatureInputShowsErrorsOnlyAfterNonBlankInvalidInput() {
+        assertFalse(isTemperatureInputInvalid(""))
+        assertFalse(isTemperatureInputInvalid(" "))
+        assertFalse(isTemperatureInputInvalid("36.8"))
+        assertFalse(isTemperatureInputInvalid("37,2"))
+        assertTrue(isTemperatureInputInvalid("abc"))
+        assertTrue(isTemperatureInputInvalid("29.9"))
+        assertTrue(isTemperatureInputInvalid("45.1"))
+        assertTrue(isTemperatureInputInvalid("37.2.1"))
+    }
+
+    @Test
     fun temperatureRejectsBlankMalformedAndOutOfRangeValues() {
         listOf("", " ", "abc", "29.9", "45.1", "-1", "37.2.1").forEach { raw ->
             assertThrows(IllegalArgumentException::class.java) { parseTemperatureC(raw) }
