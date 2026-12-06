@@ -349,18 +349,12 @@ internal fun GrowthSection(baby: BabyEntity, events: List<BabyEventEntity>) {
     GrowthOverviewCard(baby, events)
     var showGrowthDetails by remember { mutableStateOf(true) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("成长测量与生长曲线", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                Text("按需展开历史测量、百分位参考和曲线", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            TextButton(onClick = { showGrowthDetails = !showGrowthDetails }) {
-                Text(if (showGrowthDetails) "收起" else "展开")
-            }
-        }
+        GrowthSectionHeader(
+            title = "成长测量与生长曲线",
+            subtitle = "按需展开历史测量、百分位参考和曲线",
+            actionLabel = if (showGrowthDetails) "收起" else "展开",
+            onAction = { showGrowthDetails = !showGrowthDetails }
+        )
         if (showGrowthDetails) {
     val percentileTrendPoints = remember(points, pointSourceIndices, measurementAssessments) {
         growthPercentileTrendPoints(points, pointSourceIndices, measurementAssessments)
@@ -371,19 +365,12 @@ internal fun GrowthSection(baby: BabyEntity, events: List<BabyEventEntity>) {
             Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("历史百分位区间", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                        Text(
-                            "查看每次测量在中国同月龄标准中的位置变化",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    TextButton(onClick = { showPercentileHistory = !showPercentileHistory }) {
-                        Text(if (showPercentileHistory) "收起" else "展开")
-                    }
-                }
+                GrowthSectionHeader(
+                    title = "历史百分位区间",
+                    subtitle = "查看每次测量在中国同月龄标准中的位置变化",
+                    actionLabel = if (showPercentileHistory) "收起" else "展开",
+                    onAction = { showPercentileHistory = !showPercentileHistory }
+                )
                 if (showPercentileHistory) {
                     GrowthPercentileBandTrendCard(
                         points = percentileTrendPoints,
