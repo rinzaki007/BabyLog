@@ -37,7 +37,7 @@ import kotlin.math.roundToInt
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
-internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, onDismiss: () -> Unit, saving: Boolean = false, onSave: (String, JSONObject, Long, Boolean) -> Unit) {
+internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, onDismiss: () -> Unit, saving: Boolean = false, onSave: (String, JSONObject, Long, Boolean, (Boolean) -> Unit) -> Unit) {
     val context = LocalContext.current.applicationContext
     val editorStateKey = existing?.id ?: "new"
     val initialPayload = remember(editorStateKey) { runCatching { JSONObject(existing?.payloadJson ?: "{}") }.getOrElse { JSONObject() } }
@@ -737,24 +737,26 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
                                     ))
                                 }
                                 if (note.isNotBlank()) payload.put("note", note.trim())
-                                onSave(eventType, payload, timestamp, keepOpen)
-                                if (keepOpen) {
-                                    // Keep the user's preferred selections, but clear values that
-                                    // belong only to the record just saved.
-                                    val nextTime = LocalDateTime.now()
-                                    // Keep the selected date for batch backfilling; only refresh the time.
-                                    hour = nextTime.hour
-                                    minute = nextTime.minute
-                                    note = ""
-                                    foodAmount = ""
-                                    foodReactionNote = ""
-                                    supplementAmount = ""
-                                    weightKg = ""
-                                    lengthCm = ""
-                                    headCm = ""
-                                    milestoneTitle = ""
-                                    error = null
-                                    hasAttemptedSubmit = false
+                                onSave(eventType, payload, timestamp, keepOpen) { saved ->
+                                    if (saved && keepOpen) {
+                                        // Clear record-specific values only after the local save succeeds.
+                                        val nextTime = LocalDateTime.now()
+                                        // Keep the selected date for batch backfilling; only refresh the time.
+                                        hour = nextTime.hour
+                                        minute = nextTime.minute
+                                        note = ""
+                                        foodAmount = ""
+                                        foodReactionNote = ""
+                                        supplementAmount = ""
+                                        weightKg = ""
+                                        lengthCm = ""
+                                        headCm = ""
+                                        milestoneTitle = ""
+                                        error = null
+                                        hasAttemptedSubmit = false
+                                    } else if (!saved) {
+                                        error = "保存失败，已保留本次填写内容，请检查后重试"
+                                    }
                                 }
                             
             }
