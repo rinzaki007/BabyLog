@@ -24,3 +24,12 @@ internal fun parseSleepDuration(raw: String): Int {
 
 internal fun isSleepDurationInputInvalid(raw: String): Boolean =
     raw.isNotBlank() && runCatching { parseSleepDuration(raw) }.isFailure
+
+/** Required-field feedback for feeding records; breastfeeding may use duration instead of volume. */
+internal fun isFeedingAmountMissing(method: String, amountText: String, breastMinutesText: String): Boolean =
+    if (method == "母乳") amountText.isBlank() && breastMinutesText.isBlank()
+    else amountText.isBlank()
+
+/** A breastfeeding duration is required only when no milk volume was entered. */
+internal fun isBreastMinutesMissing(method: String, amountText: String, breastMinutesText: String): Boolean =
+    method == "母乳" && amountText.isBlank() && breastMinutesText.isBlank()
