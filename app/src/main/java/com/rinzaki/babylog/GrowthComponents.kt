@@ -433,21 +433,15 @@ internal fun GrowthSection(baby: BabyEntity, events: List<BabyEventEntity>) {
     }
     Card(shape = RoundedCornerShape(22.dp)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("成长曲线", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text("每个点都是一次真实测量；背景范围是同月龄参考值", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(latest?.let { "${"%.2f".format(Locale.CHINA, it.second)} $unit" } ?: "暂无数据", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                    if (delta != null) {
-                        val sign = if (delta > 0) "+" else ""
-                        Text("较上次 $sign${"%.2f".format(Locale.CHINA, delta)} $unit", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
-            SelectionRow(listOf("体重", "身长", "头围"), metric) { metric = it }
-            SelectionRow(listOf("近 30 天", "近 90 天", "近半年", "近一年", "全部"), range) { range = it }
+            GrowthCurveControls(
+                latestValue = latest?.second,
+                delta = delta,
+                unit = unit,
+                metric = metric,
+                range = range,
+                onMetricChange = { metric = it },
+                onRangeChange = { range = it }
+            )
             if (points.isEmpty()) {
                 Box(Modifier.fillMaxWidth().height(150.dp), contentAlignment = Alignment.Center) {
                     Text("还没有${metric}数据，记录几次后就能看到变化", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
