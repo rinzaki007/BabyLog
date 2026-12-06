@@ -206,11 +206,16 @@ internal fun SolidFoodEditorFields(
             )
         }
         Text("食用量（可选）", fontWeight = FontWeight.SemiBold)
+        val foodAmountInvalid = isOptionalRecordAmountInvalid(foodAmount, "辅食数量", 10000.0)
         androidx.compose.material3.OutlinedTextField(
             value = foodAmount,
             onValueChange = { raw -> onFoodAmountChange(raw.filter { it.isDigit() || it == '.' }.take(8)) },
             modifier = Modifier.fillMaxWidth(),
             label = { Text("数量") },
+            isError = foodAmountInvalid,
+            supportingText = {
+                Text(if (foodAmountInvalid) "请输入大于 0 且不超过 10000 的有效数量" else "可留空；填写时需大于 0，最多 10000")
+            },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
             singleLine = true
         )
