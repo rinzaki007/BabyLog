@@ -682,12 +682,7 @@ private fun BabyLogApp(dao: BabyLogDao) {
                         TimelineEndOfListLabel(count = timelineEvents.size)
                     }
                     if (page == 4) item {
-                        CollapsibleSection(
-                            title = "接种计划与记录",
-                            description = "查看接种计划、已完成项目与历史记录",
-                            expandedInitially = true
-                        ) {
-                            VaccinePage(vaccineEvents, birthDate = java.time.Instant.ofEpochMilli(baby.birthTime).atZone(ZoneId.systemDefault()).toLocalDate(), sex = baby.sex, onSave = { existing, payload, timestamp, onComplete ->
+                        VaccinePage(vaccineEvents, birthDate = java.time.Instant.ofEpochMilli(baby.birthTime).atZone(ZoneId.systemDefault()).toLocalDate(), sex = baby.sex, onSave = { existing, payload, timestamp, onComplete ->
                         val now = System.currentTimeMillis()
                         scope.launch {
                             val vaccine = existing?.copy(occurredAt = timestamp, payloadJson = payload.toString(), updatedAt = now, syncStatus = "PENDING")
@@ -731,7 +726,6 @@ private fun BabyLogApp(dao: BabyLogDao) {
                             }
                         }
                     } })
-                        }
                     }
 
                 } else if (page == 0) item { Text("创建宝宝档案后，就可以开始记录每天的生活点滴。", color = MaterialTheme.colorScheme.onSurfaceVariant) }
