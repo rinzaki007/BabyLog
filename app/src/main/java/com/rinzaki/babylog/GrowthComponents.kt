@@ -556,58 +556,40 @@ internal fun GrowthSection(baby: BabyEntity, events: List<BabyEventEntity>) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                selectedPoint?.let { point ->
-                    Text(
+                GrowthMeasurementContext(
+                    selectedMeasurementLabel = selectedPoint?.let { point ->
                         SimpleDateFormat("yyyy年M月d日", Locale.CHINA).format(Date(point.first)) + " · " +
                             growthMeasurementAgeLabel(baby.birthTime, point.first) + " · " +
-                            String.format(Locale.CHINA, "%.2f", point.second) + " " + unit,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-                selectedPoint?.let {
-                    val sourceIndex = pointSourceIndices.getOrNull(selectedPointIndex)
-                    sourceIndex?.let { index ->
-                        growthMeasurementComparison(allPoints, index, chartZone)
+                            String.format(Locale.CHINA, "%.2f", point.second) + " " + unit
+                    },
+                    comparisonLabel = selectedPoint?.let {
+                        val sourceIndex = pointSourceIndices.getOrNull(selectedPointIndex)
+                        sourceIndex?.let { index ->
+                            growthMeasurementComparison(allPoints, index, chartZone)
+                        }
                     }?.let { comparison ->
                         val sign = if (comparison.change > 0f) "+" else ""
                         val changeText = String.format(Locale.CHINA, "%.2f", comparison.change)
-                        Text(
-                            "较前一次测量 · 间隔 ${comparison.elapsedDays} 天 · 变化 " + sign + changeText + " " + unit,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                if (metric == "身长") {
-                    selectedPoint?.let { point ->
-                        val measuredDate = java.time.Instant.ofEpochMilli(point.first)
-                            .atZone(chartZone).toLocalDate()
-                        growthLengthHeightMethodHint(birthDate, measuredDate)?.let { hint ->
-                            Text(
-                                "$hint；实际记录请尽量保持测量方式一致。",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                        "较前一次测量 · 间隔 ${comparison.elapsedDays} 天 · 变化 " + sign + changeText + " " + unit
+                    },
+                    methodHint = if (metric == "身长") {
+                        selectedPoint?.let { point ->
+                            val measuredDate = java.time.Instant.ofEpochMilli(point.first)
+                                .atZone(chartZone).toLocalDate()
+                            growthLengthHeightMethodHint(birthDate, measuredDate)
+                                ?.let { hint -> "$hint；实际记录请尽量保持测量方式一致。" }
+                        }
+                    } else null,
+                    referenceUnavailableHint = if (selectedAssessment == null) {
+                        selectedPoint?.let { point ->
+                            val measuredDate = java.time.Instant.ofEpochMilli(point.first)
+                                .atZone(chartZone).toLocalDate()
+                            growthReferenceUnavailableHint(
+                                birthDate, measuredDate, referenceMetric, referenceSex
                             )
                         }
-                    }
-                }
-                if (selectedAssessment == null) {
-                    selectedPoint?.let { point ->
-                        val measuredDate = java.time.Instant.ofEpochMilli(point.first)
-                            .atZone(chartZone).toLocalDate()
-                        growthReferenceUnavailableHint(
-                            birthDate, measuredDate, referenceMetric, referenceSex
-                        )?.let { hint ->
-                            Text(
-                                hint,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
+                    } else null
+                )
                 selectedAssessment?.let { assessment ->
                     GrowthAssessmentSummaryCard(
                         positionLabel = readableGrowthPosition(assessment.bandLabel),
@@ -673,4 +655,3 @@ internal fun GrowthSection(baby: BabyEntity, events: List<BabyEventEntity>) {
     }
     }
 }
-
