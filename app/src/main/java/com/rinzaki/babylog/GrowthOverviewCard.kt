@@ -13,8 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.rinziaki.babylog.data.BabyEntity
-import com.rinziaki.babylog.data.BabyEventEntity
+import com.rinzaki.babylog.data.BabyEntity
+import com.rinzaki.babylog.data.BabyEventEntity
 import java.text.SimpleDateFormat
 import java.time.ZoneId
 import java.util.Date
