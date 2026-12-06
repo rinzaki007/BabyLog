@@ -203,16 +203,22 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
                                     selected = "$selectedMilkMl ml"
                                 ) { selected -> amountText = selected.removeSuffix(" ml") }
                                 val milkAmountInputInvalid = isMilkAmountInputInvalid(amountText)
+                                val feedingAmountMissing = hasAttemptedSubmit &&
+                                    isFeedingAmountMissing(feedingMethod, amountText, breastMinutes)
                                 OutlinedTextField(
                                     value = amountText,
                                     onValueChange = { raw -> amountText = sanitizeMilkAmountInput(raw) },
                                     modifier = Modifier.fillMaxWidth(),
                                     label = { Text(if (feedingMethod == "母乳") "直接输入奶量（ml，可选）" else "直接输入奶量（ml）") },
-                                    isError = milkAmountInputInvalid,
+                                    isError = milkAmountInputInvalid || feedingAmountMissing,
                                     supportingText = {
                                         Text(
-                                            if (milkAmountInputInvalid) "奶量需填写 1–1000 ml"
-                                            else "可输入 1–1000 ml，也可使用快捷档位或下方按钮调整。"
+                                            when {
+                                                milkAmountInputInvalid -> "奶量需填写 1–1000 ml"
+                                                feedingAmountMissing && feedingMethod == "母乳" -> "请填写奶量或下方的亲喂时长"
+                                                feedingAmountMissing -> "请输入本次奶量"
+                                                else -> "可输入 1–1000 ml，也可使用快捷档位或下方按钮调整。"
+                                            }
                                         )
                                     },
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
@@ -260,12 +266,20 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
                             ) {
                                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text("亲喂时长", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                                    val breastMinutesMissing = hasAttemptedSubmit &&
+                                        isBreastMinutesMissing(feedingMethod, amountText, breastMinutes)
                                     OutlinedTextField(
                                         value = breastMinutes,
                                         onValueChange = { raw -> breastMinutes = raw.filter(Char::isDigit).take(3) },
                                         modifier = Modifier.fillMaxWidth(),
                                         label = { Text("时长（分钟，可选）") },
-                                        supportingText = { Text("记录亲喂时间；也可以只填写奶量。") },
+                                        isError = breastMinutesMissing,
+                                        supportingText = {
+                                            Text(
+                                                if (breastMinutesMissing) "请填写亲喂时长，或在上方填写奶量"
+                                                else "记录亲喂时间；也可以只填写奶量。"
+                                            )
+                                        },
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                                         singleLine = true
                                     )
