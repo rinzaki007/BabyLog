@@ -288,7 +288,13 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
                                     if (stool) FilledTonalButton(onClick = { stool = false }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text("✓ 有大便") }
                                     else OutlinedButton(onClick = { stool = true }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text("有大便") }
                                 }
-                                Text("可同时选择小便和大便；至少选择一项。", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                val diaperSelectionInvalid = isDiaperSelectionInvalid(urine, stool)
+                                Text(
+                                    if (diaperSelectionInvalid) "请至少选择一项护理情况"
+                                    else "可同时选择小便和大便；至少选择一项。",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (diaperSelectionInvalid) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                         }
                         if (stool) {
@@ -561,7 +567,7 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
                                         }
                                     }
                                     "DIAPER" -> {
-                                        if (!hasDiaperRecordSelection(urine, stool)) { error = "请至少选择一项护理情况"; return }
+                                        if (isDiaperSelectionInvalid(urine, stool)) { error = "请至少选择一项护理情况"; return }
                                         payload.put("urine", urine).put("stool", stool)
                                         if (stool) payload.put("stoolShape", stoolShape).put("stoolColor", stoolColor).put("stoolAmount", stoolAmount)
                                     }
@@ -736,6 +742,9 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
 
 internal fun isMilkAmountInputInvalid(raw: String): Boolean =
     raw.isNotBlank() && (raw.toIntOrNull()?.let { it !in 1..1000 } ?: true)
+
+internal fun isDiaperSelectionInvalid(urine: Boolean, stool: Boolean): Boolean =
+    !urine && !stool
 
 internal fun sanitizeMilkAmountInput(raw: String): String =
     raw.filter(Char::isDigit).take(4)
