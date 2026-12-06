@@ -511,12 +511,16 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
                         ) {
                             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("体重", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                                val weightInputInvalid = isOptionalMeasurementInvalid(weightKg, "体重", 0.1, 80.0)
                                 OutlinedTextField(
                                     value = weightKg,
                                     onValueChange = { raw -> weightKg = raw.filter { it.isDigit() || it == '.' || it == ',' }.replace(',', '.') },
                                     modifier = Modifier.fillMaxWidth(),
                                     label = { Text("体重（kg）") },
-                                    supportingText = { Text("例如 5.8 kg") },
+                                    isError = weightInputInvalid,
+                                    supportingText = {
+                                        Text(if (weightInputInvalid) "体重需填写 0.1–80 kg 的有效数值" else "可留空；填写范围 0.1–80 kg，例如 5.8 kg")
+                                    },
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
                                     singleLine = true
                                 )
@@ -529,12 +533,16 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
                         ) {
                             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("身长", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                                val lengthInputInvalid = isOptionalMeasurementInvalid(lengthCm, "身长", 20.0, MAX_LENGTH_HEIGHT_CM)
                                 OutlinedTextField(
                                     value = lengthCm,
                                     onValueChange = { raw -> lengthCm = raw.filter { it.isDigit() || it == '.' || it == ',' }.replace(',', '.') },
                                     modifier = Modifier.fillMaxWidth(),
                                     label = { Text("身长（cm）") },
-                                    supportingText = { Text("例如 60.5 cm") },
+                                    isError = lengthInputInvalid,
+                                    supportingText = {
+                                        Text(if (lengthInputInvalid) "身长需填写 20–150 cm 的有效数值" else "可留空；填写范围 20–150 cm，例如 60.5 cm")
+                                    },
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
                                     singleLine = true
                                 )
@@ -547,12 +555,16 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
                         ) {
                             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("头围", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                                val headInputInvalid = isOptionalMeasurementInvalid(headCm, "头围", 20.0, 70.0)
                                 OutlinedTextField(
                                     value = headCm,
                                     onValueChange = { raw -> headCm = raw.filter { it.isDigit() || it == '.' || it == ',' }.replace(',', '.') },
                                     modifier = Modifier.fillMaxWidth(),
                                     label = { Text("头围（cm）") },
-                                    supportingText = { Text("例如 39.0 cm") },
+                                    isError = headInputInvalid,
+                                    supportingText = {
+                                        Text(if (headInputInvalid) "头围需填写 20–70 cm 的有效数值" else "可留空；填写范围 20–70 cm，例如 39.0 cm")
+                                    },
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
                                     singleLine = true
                                 )
