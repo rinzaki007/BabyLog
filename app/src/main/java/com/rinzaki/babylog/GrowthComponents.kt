@@ -217,43 +217,20 @@ private fun PeriodTrendSummary(
             } else {
                 periods.forEach { point ->
                     val isSelected = point.startDate == selectedPeriod?.startDate
-                    Column(
-                        modifier = Modifier.fillMaxWidth().clickable { selectedPeriodStart = point.startDate },
-                        verticalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            val label = if (period == "周") {
-                                "${point.startDate.format(DateTimeFormatter.ofPattern("M/d", Locale.CHINA))} – ${point.endDate.format(DateTimeFormatter.ofPattern("M/d", Locale.CHINA))}"
-                            } else {
-                                point.startDate.format(DateTimeFormatter.ofPattern("yyyy年M月", Locale.CHINA))
-                            }
-                            Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-                            Text(
-                                "${"%.1f".format(Locale.CHINA, point.value)} $unit",
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                        Box(
-                            Modifier.fillMaxWidth().height(8.dp)
-                                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(99.dp))
-                        ) {
-                            Box(
-                                Modifier.fillMaxWidth((point.value / maximum).coerceIn(0f, 1f))
-                                    .fillMaxHeight()
-                                    .background(
-                                        if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary,
-                                        RoundedCornerShape(99.dp)
-                                    )
-                            )
-                        }
-                        Text(
-                            "${point.nonZeroDays} 个非零日 · 覆盖 ${point.coveredDays} 天" + if (isSelected) " · 已选中" else "",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                    val startLabel = if (period == "周") {
+                        "${point.startDate.format(DateTimeFormatter.ofPattern("M/d", Locale.CHINA))} – ${point.endDate.format(DateTimeFormatter.ofPattern("M/d", Locale.CHINA))}"
+                    } else {
+                        point.startDate.format(DateTimeFormatter.ofPattern("yyyy年M月", Locale.CHINA))
                     }
+                    PeriodTrendBarItem(
+                        startLabel = startLabel,
+                        valueLabel = "${"%.1f".format(Locale.CHINA, point.value)} $unit",
+                        valueFraction = (point.value / maximum).coerceIn(0f, 1f),
+                        nonZeroDays = point.nonZeroDays,
+                        coveredDays = point.coveredDays,
+                        selected = isSelected,
+                        onClick = { selectedPeriodStart = point.startDate }
+                    )
                 }
                 selectedPeriod?.let { point ->
                     val label = if (period == "周") {
