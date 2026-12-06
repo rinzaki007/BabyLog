@@ -417,7 +417,7 @@ private fun BabyLogApp(dao: BabyLogDao) {
                             Spacer(Modifier.width(7.dp))
                             Text(stageProfile.label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        shortcuts.chunked(2).forEach { rowShortcuts ->
+                        shortcuts.chunked(3).forEach { rowShortcuts ->
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 rowShortcuts.forEach { shortcut ->
                                     ActionCard(
