@@ -190,17 +190,23 @@ internal fun SolidFoodEditorFields(
     foodReaction: String,
     onFoodReactionChange: (String) -> Unit,
     foodReactionNote: String,
-    onFoodReactionNoteChange: (String) -> Unit
+    onFoodReactionNoteChange: (String) -> Unit,
+    showRequiredNameError: Boolean
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("食物名称", fontWeight = FontWeight.SemiBold)
         SelectionRow(solidFoodPresets, foodName, onFoodNameChange)
         if (foodName == "其他") {
+            val customFoodNameInvalid = showRequiredNameError && customFoodName.isBlank()
             androidx.compose.material3.OutlinedTextField(
                 value = customFoodName,
                 onValueChange = onCustomFoodNameChange,
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("食物名称") },
+                isError = customFoodNameInvalid,
+                supportingText = {
+                    if (customFoodNameInvalid) Text("请输入食物名称")
+                },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 singleLine = true
             )
