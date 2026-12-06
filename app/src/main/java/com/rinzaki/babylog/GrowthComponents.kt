@@ -679,55 +679,17 @@ internal fun GrowthSection(baby: BabyEntity, events: List<BabyEventEntity>) {
                 visibleMeasurementIndices.asReversed().forEachIndexed { index, pointIndex ->
                     val point = points[pointIndex]
                     val isSelected = pointIndex == selectedPointIndex
-                    Surface(
-                        modifier = Modifier.clickable {
-                            if (pointIndex >= 0) selectedPointIndex = pointIndex
-                        },
-                        shape = RoundedCornerShape(12.dp),
-                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.38f)
-                    ) {
-                        Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(
-                                    SimpleDateFormat("yyyy年M月d日", Locale.CHINA).format(Date(point.first)),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                measurementAssessments.getOrNull(pointIndex)?.let { assessment ->
-                                    Text(
-                                        "同月龄参考：${readableGrowthPosition(assessment.bandLabel)}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                            Text(
-                                "${"%.2f".format(Locale.CHINA, point.second)} $unit",
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            if (index == 0) {
-                                Text(
-                                    "最新",
-                                    modifier = Modifier.padding(start = 8.dp),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            } else if (isSelected) {
-                                Text(
-                                    "已选中",
-                                    modifier = Modifier.padding(start = 8.dp),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                        }
+                    val assessmentLabel = measurementAssessments.getOrNull(pointIndex)?.let { assessment ->
+                        "同月龄参考：${readableGrowthPosition(assessment.bandLabel)}"
                     }
+                    GrowthMeasurementRow(
+                        dateLabel = SimpleDateFormat("yyyy年M月d日", Locale.CHINA).format(Date(point.first)),
+                        assessmentLabel = assessmentLabel,
+                        valueLabel = "${"%.2f".format(Locale.CHINA, point.second)} $unit",
+                        isLatest = index == 0,
+                        isSelected = isSelected,
+                        onClick = { if (pointIndex >= 0) selectedPointIndex = pointIndex }
+                    )
                 }
                 if (points.size > 5) {
                     TextButton(
