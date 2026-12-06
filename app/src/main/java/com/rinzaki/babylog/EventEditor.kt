@@ -330,6 +330,15 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
                                 ) { preset ->
                                     sleepMinutesText = sleepPresets.first { it.first == preset }.second.toString()
                                 }
+                                OutlinedTextField(
+                                    value = sleepMinutesText,
+                                    onValueChange = { raw -> sleepMinutesText = raw.filter(Char::isDigit).take(3) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    label = { Text("自定义时长（分钟）") },
+                                    supportingText = { Text("可直接输入 10–720 分钟，也可使用下方按钮微调。") },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                                    singleLine = true
+                                )
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(12.dp)
