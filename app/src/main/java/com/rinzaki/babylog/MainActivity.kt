@@ -646,26 +646,22 @@ private fun BabyLogApp(dao: BabyLogDao) {
                         val zone = ZoneId.systemDefault()
                         val eventDay = java.time.Instant.ofEpochMilli(event.occurredAt).atZone(zone).toLocalDate()
                         val previousDay = timelineEvents.getOrNull(index - 1)?.let { java.time.Instant.ofEpochMilli(it.occurredAt).atZone(zone).toLocalDate() }
-                        val dayPhotos = timelinePhotosByDay[eventDay].orEmpty()
-                        val isLastEventOfDay = lastTimelineEventIdByDay[eventDay] == event.id
-                        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                            if (index == 0 || previousDay != eventDay) TimelineDayHeader(eventDay, timelineDayCounts[eventDay] ?: 1)
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                                EventCard(event, modifier = Modifier.fillMaxWidth(), onClick = { viewingEvent = event }, onEdit = { editingEvent = event }, onDelete = { deletingEvent = event })
+                        TimelineEventItem(
+                            event = event,
+                            eventDay = eventDay,
+                            showDayHeader = index == 0 || previousDay != eventDay,
+                            dayCount = timelineDayCounts[eventDay] ?: 1,
+                            linkedPhotos = timelineLinkedPhotos[event.id].orEmpty(),
+                            dayPhotos = timelinePhotosByDay[eventDay].orEmpty(),
+                            showDayPhotos = lastTimelineEventIdByDay[eventDay] == event.id,
+                            onEventClick = { viewingEvent = event },
+                            onEdit = { editingEvent = event },
+                            onDelete = { deletingEvent = event },
+                            onPhotoClick = { photo ->
+                                selectedTimelinePhoto = photo
+                                selectedNav = 3
                             }
-                            timelineLinkedPhotos[event.id]?.let { linkedPhotos ->
-                                TimelinePhotoStrip(linkedPhotos, title = "关联照片") { photo ->
-                                    selectedTimelinePhoto = photo
-                                    selectedNav = 3
-                                }
-                            }
-                            if (isLastEventOfDay && dayPhotos.isNotEmpty()) {
-                                TimelinePhotoStrip(dayPhotos) { photo ->
-                                    selectedTimelinePhoto = photo
-                                    selectedNav = 3
-                                }
-                            }
-                        }
+                        )
                     }
                     if (page == 1 && timelineLoadMoreError != null) item {
                         TimelineLoadMoreError(
