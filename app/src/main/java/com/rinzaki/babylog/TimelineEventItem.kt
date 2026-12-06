@@ -1,4 +1,4 @@
-package com.rinziaki.babylog
+package com.rinzaki.babylog
 
 import androidx.compose.ui.unit.dp
 
@@ -8,8 +8,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import com.rinziaki.babylog.data.BabyEventEntity
-import com.rinziaki.babylog.data.BabyPhotoEntity
+import com.rinzaki.babylog.data.BabyEventEntity
+import com.rinzaki.babylog.data.BabyPhotoEntity
 import java.time.LocalDate
 
 /**
