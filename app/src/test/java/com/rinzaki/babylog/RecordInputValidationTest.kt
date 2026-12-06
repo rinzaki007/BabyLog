@@ -7,6 +7,26 @@ import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class RecordInputValidationTest {
+
+    @Test
+    fun feedingAmountIsRequiredExceptWhenBreastfeedingDurationIsProvided() {
+        assertTrue(isFeedingAmountMissing("配方奶", "", ""))
+        assertTrue(isFeedingAmountMissing("混合喂养", "", "15"))
+        assertFalse(isFeedingAmountMissing("配方奶", "120", ""))
+        assertFalse(isFeedingAmountMissing("混合喂养", "90", "15"))
+        assertFalse(isFeedingAmountMissing("母乳", "", "15"))
+        assertFalse(isFeedingAmountMissing("母乳", "60", ""))
+    }
+
+    @Test
+    fun breastfeedingDurationIsRequiredOnlyWhenVolumeIsAlsoBlank() {
+        assertTrue(isBreastMinutesMissing("母乳", "", ""))
+        assertFalse(isBreastMinutesMissing("母乳", "60", ""))
+        assertFalse(isBreastMinutesMissing("母乳", "", "10"))
+        assertFalse(isBreastMinutesMissing("配方奶", "", ""))
+        assertFalse(isBreastMinutesMissing("混合喂养", "", ""))
+    }
+
     @Test
     fun diaperRecordRequiresUrineOrStool() {
         assertFalse(hasDiaperRecordSelection(false, false))
