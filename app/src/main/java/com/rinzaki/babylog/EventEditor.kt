@@ -436,11 +436,16 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
                             )
                         }
                         Text("补充数量（可选）", fontWeight = FontWeight.SemiBold)
+                        val supplementAmountInvalid = isOptionalRecordAmountInvalid(supplementAmount, "补充数量", 100000.0)
                         OutlinedTextField(
                             value = supplementAmount,
                             onValueChange = { raw -> supplementAmount = raw.filter { it.isDigit() || it == '.' }.take(8) },
                             modifier = Modifier.fillMaxWidth(),
                             label = { Text("数量") },
+                            isError = supplementAmountInvalid,
+                            supportingText = {
+                                Text(if (supplementAmountInvalid) "请输入大于 0 且不超过 100000 的有效数量" else "可留空；填写时需大于 0，最多 100000")
+                            },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
                             singleLine = true
                         )
