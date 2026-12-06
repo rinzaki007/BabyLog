@@ -107,6 +107,7 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
     var milestoneTitle by remember(existing?.id) { mutableStateOf(initialPayload.optString("milestoneTitle")) }
     val milestoneId = remember(existing?.id) { initialPayload.optString("milestoneId") }
     var error by remember { mutableStateOf<String?>(null) }
+    var hasAttemptedSubmit by remember { mutableStateOf(false) }
     var showEventTimePicker by remember { mutableStateOf(false) }
     val title = when (eventType) { "FEEDING" -> "喂养记录"; "SOLID_FOOD" -> "辅食记录"; "DIAPER" -> "日常护理"; "SLEEP" -> "睡眠记录"; "SUPPLEMENT" -> "补充记录"; "MILESTONE" -> "成长里程碑"; "TEMPERATURE" -> "体温记录"; else -> "成长记录" }
 
@@ -415,7 +416,8 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
                                 if (it != "出现不适") foodReactionNote = ""
                             },
                             foodReactionNote = foodReactionNote,
-                            onFoodReactionNoteChange = { foodReactionNote = it }
+                            onFoodReactionNoteChange = { foodReactionNote = it },
+                            showRequiredNameError = hasAttemptedSubmit
                         )
                     }
                     "SUPPLEMENT" -> {
@@ -426,11 +428,16 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
                             if (it != "其他") customSupplementName = ""
                         }
                         if (supplementName == "其他") {
+                            val customSupplementNameInvalid = hasAttemptedSubmit && customSupplementName.isBlank()
                             OutlinedTextField(
                                 value = customSupplementName,
                                 onValueChange = { customSupplementName = it.take(30) },
                                 modifier = Modifier.fillMaxWidth(),
                                 label = { Text("项目名称") },
+                                isError = customSupplementNameInvalid,
+                                supportingText = {
+                                    if (customSupplementNameInvalid) Text("请输入补充项目名称")
+                                },
                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                                 singleLine = true
                             )
@@ -454,11 +461,16 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
                         Text("这里只记录实际补充情况，不提供剂量建议；具体用量请遵照医生或产品说明。", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     "MILESTONE" -> {
+                        val milestoneTitleInvalid = hasAttemptedSubmit && milestoneTitle.isBlank()
                         OutlinedTextField(
                             value = milestoneTitle,
                             onValueChange = { milestoneTitle = it.take(60) },
                             modifier = Modifier.fillMaxWidth(),
                             label = { Text("里程碑名称") },
+                            isError = milestoneTitleInvalid,
+                            supportingText = {
+                                if (milestoneTitleInvalid) Text("请输入里程碑名称")
+                            },
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                             singleLine = true
                         )
@@ -583,7 +595,7 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
                 )
             }
             fun submit(keepOpen: Boolean) {
-                
+                                hasAttemptedSubmit = true
                                 val timestamp = date.atTime(hour, minute).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
                                 var payload = JSONObject()
                                 when (eventType) {
@@ -720,6 +732,7 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
                                     headCm = ""
                                     milestoneTitle = ""
                                     error = null
+                                    hasAttemptedSubmit = false
                                 }
                             
             }
