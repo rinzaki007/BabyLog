@@ -516,6 +516,14 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        if (hasAttemptedSubmit && weightKg.isBlank() && lengthCm.isBlank() && headCm.isBlank()) {
+                            Text(
+                                "请至少填写体重、身长或头围中的一项",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
                         Card(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(18.dp),
