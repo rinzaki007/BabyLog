@@ -45,7 +45,7 @@ internal fun dateTimeQuickOptions(now: LocalDateTime): List<Pair<String, LocalDa
     return listOf(
         "现在" to minuteNow,
         "5分钟前" to minuteNow.minusMinutes(5),
-        "15分钟前" to minuteNow.minusMinutes(10),
+        "15分钟前" to minuteNow.minusMinutes(15),
         "30分钟前" to minuteNow.minusMinutes(30),
         "1小时前" to minuteNow.minusHours(1)
     )
