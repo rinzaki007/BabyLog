@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -200,6 +201,7 @@ internal fun SolidFoodEditorFields(
                 onValueChange = onCustomFoodNameChange,
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("食物名称") },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 singleLine = true
             )
         }
@@ -209,7 +211,7 @@ internal fun SolidFoodEditorFields(
             onValueChange = { raw -> onFoodAmountChange(raw.filter { it.isDigit() || it == '.' }.take(8)) },
             modifier = Modifier.fillMaxWidth(),
             label = { Text("数量") },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
             singleLine = true
         )
         Text("单位", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -228,6 +230,7 @@ internal fun SolidFoodEditorFields(
                 onValueChange = { onFoodReactionNoteChange(it.take(120)) },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("观察到的情况（可选）") },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 minLines = 1,
                 maxLines = 2
             )
