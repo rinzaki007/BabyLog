@@ -123,6 +123,21 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
                 TextButton(onClick = onDismiss) { Text("关闭") }
             }
             HorizontalDivider()
+            error?.let { message ->
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.72f),
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer
+                ) {
+                    Text(
+                        message,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Card(
                     onClick = { showEventTimePicker = true },
@@ -494,7 +509,6 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
                     }
                 }
                 OutlinedTextField(note, { note = it.take(120) }, Modifier.fillMaxWidth(), label = { Text("备注（可选）") }, minLines = 1, maxLines = 2)
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             }
             fun submit(keepOpen: Boolean) {
                 
