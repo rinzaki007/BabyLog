@@ -776,7 +776,14 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
                                 enabled = !saving,
                                 modifier = Modifier.weight(1f).height(52.dp)
                             ) {
-                                Text(if (saving) "保存中…" else "保存并继续")
+                                if (saving) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                                        Text("保存中…")
+                                    }
+                                } else {
+                                    Text("保存并继续")
+                                }
                             }
                         }
                         Button(
@@ -784,7 +791,14 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
                             enabled = !saving,
                             modifier = Modifier.weight(1f).height(52.dp)
                         ) {
-                            Text(if (saving) "保存中…" else "保存记录")
+                            if (saving) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                                    Text("保存中…")
+                                }
+                            } else {
+                                Text("保存记录")
+                            }
                         }
                     }
                 }
