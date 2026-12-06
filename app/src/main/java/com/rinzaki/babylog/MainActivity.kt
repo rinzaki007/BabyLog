@@ -895,38 +895,11 @@ private fun BabyLogApp(dao: BabyLogDao) {
     )
 
     if (showRecordTypePicker) {
-        val recordTypes = listOf(
-            "FEEDING" to "喂养",
-            "DIAPER" to "日常护理",
-            "SLEEP" to "睡眠",
-            "TEMPERATURE" to "体温记录",
-            "SOLID_FOOD" to "辅食",
-            "SUPPLEMENT" to "补充",
-            "GROWTH" to "成长测量"
-        )
-        AlertDialog(
-            onDismissRequest = { showRecordTypePicker = false },
-            title = { Text("选择记录类型") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    recordTypes.chunked(2).forEach { rowTypes ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            rowTypes.forEach { (type, label) ->
-                                FilledTonalButton(
-                                    onClick = {
-                                        showRecordTypePicker = false
-                                        addingEvent = type
-                                    },
-                                    modifier = Modifier.weight(1f)
-                                ) { Text(label) }
-                            }
-                            if (rowTypes.size == 1) Spacer(Modifier.weight(1f))
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showRecordTypePicker = false }) { Text("取消") }
+        RecordTypePickerSheet(
+            onDismiss = { showRecordTypePicker = false },
+            onSelect = { type ->
+                showRecordTypePicker = false
+                addingEvent = type
             }
         )
     }
