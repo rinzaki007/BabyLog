@@ -668,44 +668,22 @@ private fun BabyLogApp(dao: BabyLogDao) {
                         }
                     }
                     if (page == 1 && timelineLoadMoreError != null) item {
-                        Card(shape = RoundedCornerShape(18.dp)) {
-                            Column(
-                                Modifier.fillMaxWidth().padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Text("加载更多记录失败", fontWeight = FontWeight.SemiBold)
-                                Text(timelineLoadMoreError ?: "加载失败，请重试", color = MaterialTheme.colorScheme.error)
-                                OutlinedButton(
-                                    enabled = !timelineLoading,
-                                    onClick = { scope.launch { loadMoreTimelinePage() } },
-                                    modifier = Modifier.fillMaxWidth()
-                                ) { Text("重试加载更多") }
-                            }
-                        }
+                        TimelineLoadMoreError(
+                            message = timelineLoadMoreError ?: "加载失败，请重试",
+                            isLoading = timelineLoading,
+                            onRetry = { scope.launch { loadMoreTimelinePage() } }
+                        )
                     }
                     if (page == 1 && timelineEvents.size < timelineTotal) item {
-                        OutlinedButton(
-                            enabled = !timelineLoading,
-                            onClick = { scope.launch { loadMoreTimelinePage() } },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            if (timelineLoading) {
-                                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                                Spacer(Modifier.width(8.dp))
-                                Text("正在加载…")
-                            } else {
-                                Text("加载更多记录（已显示 ${timelineEvents.size} / ${timelineTotal}）")
-                            }
-                        }
+                        TimelineLoadMoreButton(
+                            isLoading = timelineLoading,
+                            displayedCount = timelineEvents.size,
+                            totalCount = timelineTotal,
+                            onClick = { scope.launch { loadMoreTimelinePage() } }
+                        )
                     }
                     if (page == 1 && timelineEvents.isNotEmpty() && timelineEvents.size >= timelineTotal && timelineLoadMoreError == null) item {
-                        Text(
-                            "已经到底啦 · 共 ${timelineEvents.size} 条记录",
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
-                            textAlign = TextAlign.Center,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        TimelineEndOfListLabel(count = timelineEvents.size)
                     }
                     if (page == 4) item {
                         CollapsibleSection(
