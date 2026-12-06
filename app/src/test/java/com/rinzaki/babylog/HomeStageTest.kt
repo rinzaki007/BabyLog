@@ -35,9 +35,10 @@ class HomeStageTest {
         val profile = homeStageProfile(birth(8, today), today, zone)
 
         assertEquals(
-            listOf("SOLID_FOOD", "FEEDING", "SUPPLEMENT", "GROWTH", "DIAPER", "SLEEP"),
+            listOf("FEEDING", "SOLID_FOOD", "SUPPLEMENT", "GROWTH", "DIAPER", "SLEEP"),
             orderedHomeShortcuts(profile).map { it.eventType }
         )
         assertEquals(6, orderedHomeShortcuts(profile).map { it.eventType }.distinct().size)
+        assertEquals("配方奶与奶量", orderedHomeShortcuts(profile).first().subtitle)
     }
 }
