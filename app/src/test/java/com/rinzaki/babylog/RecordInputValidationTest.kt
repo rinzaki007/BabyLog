@@ -23,6 +23,17 @@ class RecordInputValidationTest {
     }
 
     @Test
+    fun sleepDurationInputShowsErrorsOnlyAfterNonBlankInvalidInput() {
+        assertFalse(isSleepDurationInputInvalid(""))
+        assertFalse(isSleepDurationInputInvalid(" "))
+        assertFalse(isSleepDurationInputInvalid("10"))
+        assertFalse(isSleepDurationInputInvalid("60"))
+        assertFalse(isSleepDurationInputInvalid("720"))
+        assertTrue(isSleepDurationInputInvalid("9"))
+        assertTrue(isSleepDurationInputInvalid("721"))
+    }
+
+    @Test
     fun sleepDurationRejectsBlankMalformedAndOutOfRangeValues() {
         listOf("", " ", "abc", "9", "721", "-10", "10.5").forEach { raw ->
             assertThrows(IllegalArgumentException::class.java) {
