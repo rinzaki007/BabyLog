@@ -393,6 +393,7 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
                                 onValueChange = { customSupplementName = it.take(30) },
                                 modifier = Modifier.fillMaxWidth(),
                                 label = { Text("项目名称") },
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                                 singleLine = true
                             )
                         }
@@ -402,7 +403,7 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
                             onValueChange = { raw -> supplementAmount = raw.filter { it.isDigit() || it == '.' }.take(8) },
                             modifier = Modifier.fillMaxWidth(),
                             label = { Text("数量") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
                             singleLine = true
                         )
                         Text("单位", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -415,6 +416,7 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
                             onValueChange = { milestoneTitle = it.take(60) },
                             modifier = Modifier.fillMaxWidth(),
                             label = { Text("里程碑名称") },
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                             singleLine = true
                         )
                         Text("记录宝宝第一次做到这件事的日期，也可以补充备注。", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -433,7 +435,7 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
                                     modifier = Modifier.fillMaxWidth(),
                                     label = { Text("体温（℃）") },
                                     supportingText = { Text("记录实际测量值，例如 36.8 ℃") },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
                                     singleLine = true
                                 )
                                 Text("测量方式", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -508,7 +510,15 @@ internal fun EventEditor(eventType: String, existing: BabyEventEntity? = null, o
                         }
                     }
                 }
-                OutlinedTextField(note, { note = it.take(120) }, Modifier.fillMaxWidth(), label = { Text("备注（可选）") }, minLines = 1, maxLines = 2)
+                OutlinedTextField(
+                    value = note,
+                    onValueChange = { note = it.take(120) },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("备注（可选）") },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    minLines = 1,
+                    maxLines = 2
+                )
             }
             fun submit(keepOpen: Boolean) {
                 
