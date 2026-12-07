@@ -6,15 +6,17 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
-internal fun selectionRowColumnCount(optionCount: Int, availableWidthDp: Float): Int {
+internal fun selectionRowColumnCount(optionCount: Int, availableWidthDp: Float, fontScale: Float = 1f): Int {
     if (optionCount <= 0) return 1
     return when {
         optionCount <= 2 -> optionCount
         optionCount == 4 -> 2
+        fontScale >= 1.3f -> 2
         availableWidthDp < 360f -> 2
         optionCount == 3 -> 3
         else -> 3
@@ -24,7 +26,7 @@ internal fun selectionRowColumnCount(optionCount: Int, availableWidthDp: Float):
 @Composable
 internal fun SelectionRow(options: List<String>, selected: String, onSelect: (String) -> Unit) {
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val columns = selectionRowColumnCount(options.size, maxWidth.value)
+        val columns = selectionRowColumnCount(options.size, maxWidth.value, LocalDensity.current.fontScale)
         val rows = options.chunked(columns)
         Column(
             modifier = Modifier.fillMaxWidth(),
