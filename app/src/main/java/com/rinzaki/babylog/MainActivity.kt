@@ -155,52 +155,19 @@ class MainActivity : ComponentActivity() {
 private fun BabyLogApp(dao: BabyLogDao) {
     val appContext = LocalContext.current.applicationContext
     var selectedTheme by remember { mutableStateOf(BabyLogThemePreferences.read(appContext)) }
-    val babies by dao.observeBabies().collectAsState(initial = emptyList())
-    val baby = babies.firstOrNull()
-    val todayDate = LocalDate.now()
-    val todayStartAt = remember(baby?.id, todayDate) { todayDate.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() }
-    val todayEndAt = remember(baby?.id, todayDate) { todayDate.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() }
-    val todayEventsFlow = remember(baby?.id, todayStartAt, todayEndAt) {
-        if (baby == null) flowOf(emptyList()) else dao.observeNonVaccineEventsInRange(baby.id, todayStartAt, todayEndAt)
-    }
-    val todayEvents by todayEventsFlow.collectAsState(initial = emptyList())
-    val growthEventsFlow = remember(baby?.id) {
-        if (baby == null) flowOf(emptyList()) else dao.observeEventsByType(baby.id, "GROWTH")
-    }
-    val growthEvents by growthEventsFlow.collectAsState(initial = emptyList())
-    val milestoneEventsFlow = remember(baby?.id) {
-        if (baby == null) flowOf(emptyList()) else dao.observeEventsByType(baby.id, "MILESTONE")
-    }
-    val milestoneEvents by milestoneEventsFlow.collectAsState(initial = emptyList())
-    val solidFoodEventsFlow = remember(baby?.id) {
-        if (baby == null) flowOf(emptyList()) else dao.observeEventsByType(baby.id, "SOLID_FOOD")
-    }
-    val solidFoodEvents by solidFoodEventsFlow.collectAsState(initial = emptyList())
-    val vaccineEventsFlow = remember(baby?.id) {
-        if (baby == null) flowOf(emptyList()) else dao.observeEventsByType(baby.id, "VACCINE")
-    }
-    val vaccineEvents by vaccineEventsFlow.collectAsState(initial = emptyList())
-    val eventRevisionFlow = remember(baby?.id) {
-        if (baby == null) flowOf("0:0") else dao.observeEventRevision(baby.id)
-    }
-    val eventRevision by eventRevisionFlow.collectAsState(initial = "0:0")
-    val allEventsFlow = remember(baby?.id) {
-        if (baby == null) flowOf(emptyList()) else dao.observeEvents(baby.id)
-    }
-    val allEvents by allEventsFlow.collectAsState(initial = emptyList())
-    val feedingIntervalNow by produceState(initialValue = System.currentTimeMillis()) {
-        while (true) {
-            val untilNextMinute = 60_000L - (System.currentTimeMillis() % 60_000L)
-            delay(untilNextMinute)
-            value = System.currentTimeMillis()
-        }
-    }
-    val photosFlow = remember(baby?.id) { if (baby == null) flowOf(emptyList()) else dao.observePhotoPage(baby.id, 60, 0) }
-    val photos by photosFlow.collectAsState(initial = emptyList())
-    val photoCountFlow = remember(baby?.id) { if (baby == null) flowOf(0) else dao.observePhotoCount(baby.id) }
-    val photoCount by photoCountFlow.collectAsState(initial = 0)
-    val photoRevisionFlow = remember(baby?.id) { if (baby == null) flowOf("0:0") else dao.observePhotoRevision(baby.id) }
-    val photoRevision by photoRevisionFlow.collectAsState(initial = "0:0")
+    val observedData = rememberBabyLogObservedData(dao, todayDate)
+    val baby = observedData.baby
+    val todayEvents = observedData.todayEvents
+    val growthEvents = observedData.growthEvents
+    val milestoneEvents = observedData.milestoneEvents
+    val solidFoodEvents = observedData.solidFoodEvents
+    val vaccineEvents = observedData.vaccineEvents
+    val eventRevision = observedData.eventRevision
+    val allEvents = observedData.allEvents
+    val feedingIntervalNow = observedData.feedingIntervalNow
+    val photos = observedData.photos
+    val photoCount = observedData.photoCount
+    val photoRevision = observedData.photoRevision
     var editingProfile by remember { mutableStateOf(false) }
     var showSyncSettings by remember { mutableStateOf(false) }
     var showAppSettings by remember { mutableStateOf(false) }
