@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.rinzaki.babylog.ui.theme.BabyLogTheme
 import com.rinzaki.babylog.ui.theme.BabyLogThemeStyle
 
 internal fun launcherComponentEnabledStates(style: BabyLogThemeStyle): List<Boolean> =
@@ -124,7 +125,6 @@ internal fun AppearanceSettingsCard(
                         style = BabyLogThemeStyle.DEFAULT,
                         subtitle = "原有暖色风格",
                         selected = selectedStyle == BabyLogThemeStyle.DEFAULT,
-                        colors = listOf(Color(0xFF945C4F), Color(0xFF58715D), Color(0xFFFFF9F4)),
                         onClick = { onSelectStyle(BabyLogThemeStyle.DEFAULT); showPicker = false }
                     )
                     ThemePreviewOption(
@@ -132,7 +132,6 @@ internal fun AppearanceSettingsCard(
                         style = BabyLogThemeStyle.CAPYBARA,
                         subtitle = "奶油米色、焦糖棕与自然绿",
                         selected = selectedStyle == BabyLogThemeStyle.CAPYBARA,
-                        colors = listOf(Color(0xFF8A5A3A), Color(0xFF5A6A43), Color(0xFFFFF7E9)),
                         onClick = { onSelectStyle(BabyLogThemeStyle.CAPYBARA); showPicker = false }
                     )
                     ThemePreviewOption(
@@ -140,7 +139,6 @@ internal fun AppearanceSettingsCard(
                         style = BabyLogThemeStyle.KOALA,
                         subtitle = "桉树绿、雾霾蓝与奶油白",
                         selected = selectedStyle == BabyLogThemeStyle.KOALA,
-                        colors = listOf(Color(0xFF4F7063), Color(0xFF526D76), Color(0xFFF2F7F2)),
                         onClick = { onSelectStyle(BabyLogThemeStyle.KOALA); showPicker = false }
                     )
                 }
@@ -156,30 +154,96 @@ private fun ThemePreviewOption(
     style: BabyLogThemeStyle,
     subtitle: String,
     selected: Boolean,
-    colors: List<Color>,
     onClick: () -> Unit
 ) {
-    Card(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
+    BabyLogTheme(style = style) {
+        Card(
+            onClick = onClick,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = if (selected) 2.dp else 0.dp)
         ) {
-            RadioButton(selected = selected, onClick = onClick)
-            if (style == BabyLogThemeStyle.DEFAULT) Text("🎨", style = MaterialTheme.typography.headlineMedium)
-            else ThemeCharacterIllustration(style, Modifier.size(52.dp))
-            Column(Modifier.weight(1f).padding(start = 6.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(title, fontWeight = FontWeight.SemiBold)
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    colors.forEach { color ->
-                        androidx.compose.foundation.layout.Box(
-                            Modifier.size(width = 34.dp, height = 12.dp).clip(RoundedCornerShape(6.dp)).background(color)
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    RadioButton(selected = selected, onClick = onClick)
+                    if (style == BabyLogThemeStyle.DEFAULT) {
+                        Text("🎨", style = MaterialTheme.typography.headlineMedium)
+                    } else {
+                        ThemeCharacterIllustration(style, Modifier.size(48.dp))
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                        Text(
+                            subtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    }
+                    if (selected) {
+                        Text(
+                            "当前",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(13.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        Text(
+                            "今天也要好好记录",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            "每一份日常，都值得被温柔收藏",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(9.dp),
+                                color = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
+                            ) {
+                                Text(
+                                    "主要操作",
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(9.dp),
+                                color = MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                            ) {
+                                Text(
+                                    "辅助信息",
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                            }
+                        }
                     }
                 }
             }
