@@ -5,6 +5,7 @@ import com.rinzaki.babylog.data.BabyEventEntity
 import org.json.JSONObject
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.time.format.DateTimeFormatter
@@ -26,6 +27,18 @@ internal data class GrowthReportEntry(
     val ageLabel: String
 )
 
+internal data class GrowthReportPeriodSummary(
+    val periodLabel: String,
+    val eventCount: Int,
+    val feedingCount: Int,
+    val recordedMilkMl: Int,
+    val sleepMinutes: Int,
+    val diaperCount: Int,
+    val growthMeasurementCount: Int,
+    val milestoneCount: Int,
+    val solidFoodCount: Int
+)
+
 internal data class GrowthReportData(
     val babyName: String,
     val sex: String,
@@ -43,6 +56,7 @@ internal data class GrowthReportData(
     val vaccineCount: Int,
     val temperatureCount: Int,
     val growthMeasurements: List<GrowthReportMeasurement>,
+    val periodSummaries: List<GrowthReportPeriodSummary>,
     val milestones: List<GrowthReportEntry>,
     val foodExploration: List<String>,
     val recentRecords: List<GrowthReportEntry>
@@ -200,6 +214,37 @@ internal fun buildGrowthReportData(
             GrowthReportEntry(event.occurredAt, title, detail, ageLabelAt(Instant.ofEpochMilli(event.occurredAt).atZone(zone).toLocalDate()))
         }.toList()
 
+    val eventsByMonth = active.groupBy { event ->
+        YearMonth.from(Instant.ofEpochMilli(event.occurredAt).atZone(zone))
+    }
+    val measurementsByMonth = measurements.groupBy { measurement ->
+        YearMonth.from(Instant.ofEpochMilli(measurement.occurredAt).atZone(zone))
+    }
+    val periodSummaries = (eventsByMonth.keys + measurementsByMonth.keys)
+        .distinct()
+        .sorted()
+        .map { month ->
+            val monthEvents = eventsByMonth[month].orEmpty()
+            val monthMeasurements = measurementsByMonth[month].orEmpty()
+            val monthPayloads = monthEvents.map { event ->
+                runCatching { JSONObject(event.payloadJson) }.getOrElse { JSONObject() }
+            }
+            fun count(type: String) = monthEvents.count { it.eventType == type }
+            GrowthReportPeriodSummary(
+                periodLabel = month.format(DateTimeFormatter.ofPattern("yyyy年M月", Locale.CHINA)),
+                eventCount = monthEvents.size,
+                feedingCount = count("FEEDING"),
+                recordedMilkMl = monthPayloads.filterIndexed { index, _ -> monthEvents[index].eventType == "FEEDING" }
+                    .sumOf { it.optInt("amountMl").coerceAtLeast(0) },
+                sleepMinutes = monthPayloads.filterIndexed { index, _ -> monthEvents[index].eventType == "SLEEP" }
+                    .sumOf { it.optInt("durationMinutes").coerceAtLeast(0) },
+                diaperCount = count("DIAPER"),
+                growthMeasurementCount = monthMeasurements.size,
+                milestoneCount = count("MILESTONE"),
+                solidFoodCount = count("SOLID_FOOD")
+            )
+        }
+
     return GrowthReportData(
         babyName = baby.displayName.ifBlank { "宝宝" },
         sex = baby.sex?.takeIf { it.isNotBlank() } ?: "未记录",
@@ -217,6 +262,7 @@ internal fun buildGrowthReportData(
         vaccineCount = records("VACCINE").size,
         temperatureCount = records("TEMPERATURE").size,
         growthMeasurements = measurements,
+        periodSummaries = periodSummaries,
         milestones = milestones,
         foodExploration = foodExploration,
         recentRecords = recent
