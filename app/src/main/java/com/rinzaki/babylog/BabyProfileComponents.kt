@@ -57,13 +57,10 @@ internal fun BabyProfileEditor(
     var error by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
     var showBirthDatePicker by remember { mutableStateOf(false) }
-    var showAvatarCrop by remember { mutableStateOf(false) }
-    var cropSource by remember(existing?.id) { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) {
-            cropSource = uri.toString()
-            showAvatarCrop = true
+            avatar = uri.toString()
         }
     }
     Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
@@ -79,12 +76,7 @@ internal fun BabyProfileEditor(
                     OutlinedButton(onClick = {
                         picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     }) { Text("从相册选择") }
-                    if (!avatar.isNullOrBlank()) {
-                        TextButton(onClick = {
-                            cropSource = avatar
-                            showAvatarCrop = true
-                        }) { Text("调整裁剪") }
-                    }
+
                 }
             }
             OutlinedTextField(name, { name = it.take(30) }, Modifier.fillMaxWidth(), label = { Text("宝宝昵称") }, singleLine = true)
@@ -122,30 +114,6 @@ internal fun BabyProfileEditor(
                 }
             }, enabled = !saving, modifier = Modifier.fillMaxWidth()) { Text(if (saving) "保存中…" else "保存档案") }
         }
-    }
-    if (showAvatarCrop && !cropSource.isNullOrBlank()) {
-        AvatarCropDialog(
-            source = cropSource!!,
-            onDismiss = { showAvatarCrop = false },
-            onConfirm = { cropped ->
-                val savedPath = runCatching {
-                    val temp = File(context.cacheDir, "baby-avatar-crop-${System.currentTimeMillis()}.jpg")
-                    temp.outputStream().use { output ->
-                        if (!cropped.compress(Bitmap.CompressFormat.JPEG, 92, output)) {
-                            throw java.io.IOException("头像裁剪保存失败")
-                        }
-                    }
-                    temp.absolutePath
-                }.getOrNull()
-                if (savedPath != null) {
-                    avatar = savedPath
-                    showAvatarCrop = false
-                } else {
-                    error = "头像裁剪保存失败，请重试。"
-                }
-                cropped.recycle()
-            }
-        )
     }
     if (showBirthDatePicker) DateTimeOptionDialog(
         initial = birthDate.atStartOfDay(), includeTime = false,

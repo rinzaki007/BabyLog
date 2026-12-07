@@ -272,7 +272,11 @@ private fun PeriodTrendSummary(
 
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
-internal fun GrowthSection(baby: BabyEntity, events: List<BabyEventEntity>) {
+internal fun GrowthSection(
+    baby: BabyEntity,
+    events: List<BabyEventEntity>,
+    allEvents: List<BabyEventEntity> = events
+) {
     var metric by remember { mutableStateOf("体重") }
     var range by remember { mutableStateOf("全部") }
     val key = when (metric) { "身长" -> "lengthCm"; "头围" -> "headCircumferenceCm"; else -> "weightGrams" }
@@ -347,7 +351,8 @@ internal fun GrowthSection(baby: BabyEntity, events: List<BabyEventEntity>) {
     val chartSecondary = MaterialTheme.colorScheme.secondary
     val chartGrid = MaterialTheme.colorScheme.outlineVariant
     GrowthOverviewCard(baby, events)
-    var showGrowthDetails by remember { mutableStateOf(true) }
+    FeedingTrendChart(baby, allEvents)
+    var showGrowthDetails by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         GrowthSectionHeader(
             title = "成长测量与生长曲线",

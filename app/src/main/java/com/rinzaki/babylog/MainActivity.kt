@@ -328,7 +328,7 @@ private fun BabyLogApp(dao: BabyLogDao) {
                 )
                 if (baby != null) {
                     if (page == 2) item {
-                        GrowthSection(baby, growthEvents)
+                        GrowthSection(baby, growthEvents, allEvents)
                     }
                     if (page == 2) item {
                         CollapsibleSection(
@@ -340,7 +340,13 @@ private fun BabyLogApp(dao: BabyLogDao) {
                         }
                     }
                     if (page == 2) item {
-                        GrowthReportCard(dao = dao, baby = baby)
+                        CollapsibleSection(
+                            title = "成长报告",
+                            description = "整理并导出宝宝的阶段成长档案",
+                            expandedInitially = false
+                        ) {
+                            GrowthReportCard(dao = dao, baby = baby)
+                        }
                     }
                     if (page == 3) item {
                         BabyAlbumPage(

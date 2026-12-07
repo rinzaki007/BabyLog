@@ -21,6 +21,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,6 +31,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -37,19 +45,6 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-
-internal fun dateTimeQuickOptions(now: LocalDateTime): List<Pair<String, LocalDateTime>> {
-    // The picker displays and edits time at minute precision. Normalize quick
-    // options as well so their selected state and saved value match that precision.
-    val minuteNow = now.withSecond(0).withNano(0)
-    return listOf(
-        "现在" to minuteNow,
-        "5分钟前" to minuteNow.minusMinutes(5),
-        "15分钟前" to minuteNow.minusMinutes(15),
-        "30分钟前" to minuteNow.minusMinutes(30),
-        "1小时前" to minuteNow.minusHours(1)
-    )
-}
 
 @Composable
 internal fun DateTimeOptionDialog(
@@ -61,7 +56,6 @@ internal fun DateTimeOptionDialog(
     var selected by remember(initial) { mutableStateOf(initial) }
     val today = LocalDate.now()
     val currentYear = today.year
-    val quickTimes = remember { dateTimeQuickOptions(LocalDateTime.now()) }
     val dateLabel = selected.format(DateTimeFormatter.ofPattern("yyyy年M月d日 EEEE", Locale.CHINA))
     val timeLabel = selected.format(DateTimeFormatter.ofPattern("HH:mm", Locale.CHINA))
     AlertDialog(
@@ -108,67 +102,26 @@ internal fun DateTimeOptionDialog(
                     }
                 }
                 if (includeTime) {
-                    if (selected.toLocalDate() == today) {
-                        Text("快速调整时间", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                        quickTimes.chunked(3).forEach { group ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                group.forEach { (label, value) ->
-                                    val active = selected.withSecond(0).withNano(0) == value
-                                    if (active) {
-                                        FilledTonalButton(
-                                            onClick = { selected = value },
-                                            modifier = Modifier.weight(1f),
-                                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 7.dp)
-                                        ) { Text(label, maxLines = 1) }
-                                    } else {
-                                        OutlinedButton(
-                                            onClick = { selected = value },
-                                            modifier = Modifier.weight(1f),
-                                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 7.dp)
-                                        ) { Text(label, maxLines = 1) }
-                                    }
-                                }
-                                repeat(3 - group.size) { Spacer(Modifier.weight(1f)) }
-                            }
-                        }
-                    }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("设置时间", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                         Text("24 小时制", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text("小时", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            OptionPicker("时", "%02d".format(selected.hour), (0..23).toList().map { "%02d".format(it) }) { selected = selected.withHour(it.toInt()) }
-                        }
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text("分钟", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            OptionPicker("分", "%02d".format(selected.minute), (0..59).toList().map { "%02d".format(it) }) { selected = selected.withMinute(it.toInt()) }
-                        }
+                        TimeNumberField(
+                            value = selected.hour,
+                            label = "小时（00–23）",
+                            range = 0..23,
+                            modifier = Modifier.weight(1f)
+                        ) { selected = selected.withHour(it) }
+                        TimeNumberField(
+                            value = selected.minute,
+                            label = "分钟（00–59）",
+                            range = 0..59,
+                            modifier = Modifier.weight(1f)
+                        ) { selected = selected.withMinute(it) }
                     }
-                    Text("常用分钟", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf(0, 15, 30, 45).forEach { minute ->
-                            val active = selected.minute == minute
-                            if (active) {
-                                FilledTonalButton(
-                                    onClick = { selected = selected.withMinute(minute) },
-                                    modifier = Modifier.weight(1f),
-                                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
-                                ) { Text("%02d分".format(minute)) }
-                            } else {
-                                OutlinedButton(
-                                    onClick = { selected = selected.withMinute(minute) },
-                                    modifier = Modifier.weight(1f),
-                                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
-                                ) { Text("%02d分".format(minute)) }
-                            }
-                        }
-                    }
+
                 }
             }
         },
@@ -196,4 +149,48 @@ private fun OptionPicker(
             }
         }
     }
+}
+@Composable
+private fun TimeNumberField(
+    value: Int,
+    label: String,
+    range: IntRange,
+    modifier: Modifier = Modifier,
+    onValueChange: (Int) -> Unit
+) {
+    var fieldValue by remember(value) {
+        mutableStateOf(TextFieldValue("%02d".format(value), selection = TextRange(0, 2)))
+    }
+
+    fun commit() {
+        val parsed = fieldValue.text.toIntOrNull()
+        if (parsed != null && parsed in range) {
+            onValueChange(parsed)
+            fieldValue = TextFieldValue("%02d".format(parsed), selection = TextRange(0, 2))
+        } else {
+            fieldValue = TextFieldValue("%02d".format(value), selection = TextRange(0, 2))
+        }
+    }
+
+    OutlinedTextField(
+        value = fieldValue,
+        onValueChange = { updated ->
+            val digits = updated.text.filter(Char::isDigit).take(2)
+            fieldValue = TextFieldValue(digits, selection = TextRange(digits.length))
+            if (digits.length == 2) {
+                digits.toIntOrNull()?.takeIf { it in range }?.let(onValueChange)
+            }
+        },
+        modifier = modifier.onFocusChanged { focus ->
+            if (focus.isFocused && fieldValue.text.length == 2) {
+                fieldValue = fieldValue.copy(selection = TextRange(0, 2))
+            } else if (!focus.isFocused) {
+                commit()
+            }
+        },
+        label = { Text(label) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { commit() })
+    )
 }
