@@ -14,6 +14,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,7 +69,8 @@ internal fun TimelineErrorState(
 internal fun TimelineEmptyStateContent(
     theme: BabyLogThemeStyle,
     title: String,
-    description: String
+    description: String,
+    onClearFilters: (() -> Unit)? = null
 ) {
     Card(
         shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
@@ -76,15 +78,23 @@ internal fun TimelineEmptyStateContent(
     ) {
         Column(
             Modifier.fillMaxWidth().padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (theme == BabyLogThemeStyle.DEFAULT) {
                 Text("🌱", style = MaterialTheme.typography.headlineLarge)
             } else {
                 ThemeCharacterIllustration(theme, Modifier.size(84.dp))
             }
-            Text(title, fontWeight = FontWeight.SemiBold)
-            Text(description, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(title, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Text(
+                description,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
+            if (onClearFilters != null) {
+                TextButton(onClick = onClearFilters) { Text("清除筛选，查看全部记录") }
+            }
         }
     }
 }
