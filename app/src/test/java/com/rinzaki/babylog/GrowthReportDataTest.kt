@@ -148,6 +148,7 @@ class GrowthReportDataTest {
                 event("feed-2", "FEEDING", """{"amountMl":120}""", occurredAt = january + 60_000),
                 event("sleep", "SLEEP", """{"durationMinutes":75}""", occurredAt = january),
                 event("diaper", "DIAPER", """{"urine":true}""", occurredAt = march),
+                event("growth", "GROWTH", """{"weightGrams":5200}""", occurredAt = march),
                 event("milestone", "MILESTONE", """{"milestoneTitle":"抬头"}""", occurredAt = march),
                 event("deleted", "FEEDING", """{"amountMl":500}""", occurredAt = march, deletedAt = now),
                 event("future", "FEEDING", """{"amountMl":600}""", occurredAt = now + 60_000)
