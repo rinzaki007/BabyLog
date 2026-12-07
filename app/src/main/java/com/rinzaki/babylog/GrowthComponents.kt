@@ -347,7 +347,8 @@ internal fun GrowthSection(baby: BabyEntity, events: List<BabyEventEntity>) {
     val chartSecondary = MaterialTheme.colorScheme.secondary
     val chartGrid = MaterialTheme.colorScheme.outlineVariant
     GrowthOverviewCard(baby, events)
-    var showGrowthDetails by remember { mutableStateOf(true) }
+    FeedingTrendChart(baby, events)
+    var showGrowthDetails by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         GrowthSectionHeader(
             title = "成长测量与生长曲线",
