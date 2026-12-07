@@ -108,33 +108,6 @@ internal fun DateTimeOptionDialog(
                     }
                 }
                 if (includeTime) {
-                    if (selected.toLocalDate() == today) {
-                        Text("快速调整时间", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                        quickTimes.chunked(3).forEach { group ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                group.forEach { (label, value) ->
-                                    val active = selected.withSecond(0).withNano(0) == value
-                                    if (active) {
-                                        FilledTonalButton(
-                                            onClick = { selected = value },
-                                            modifier = Modifier.weight(1f),
-                                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 7.dp)
-                                        ) { Text(label, maxLines = 1) }
-                                    } else {
-                                        OutlinedButton(
-                                            onClick = { selected = value },
-                                            modifier = Modifier.weight(1f),
-                                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 7.dp)
-                                        ) { Text(label, maxLines = 1) }
-                                    }
-                                }
-                                repeat(3 - group.size) { Spacer(Modifier.weight(1f)) }
-                            }
-                        }
-                    }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("设置时间", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
@@ -150,25 +123,7 @@ internal fun DateTimeOptionDialog(
                             OptionPicker("分", "%02d".format(selected.minute), (0..59).toList().map { "%02d".format(it) }) { selected = selected.withMinute(it.toInt()) }
                         }
                     }
-                    Text("常用分钟", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf(0, 15, 30, 45).forEach { minute ->
-                            val active = selected.minute == minute
-                            if (active) {
-                                FilledTonalButton(
-                                    onClick = { selected = selected.withMinute(minute) },
-                                    modifier = Modifier.weight(1f),
-                                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
-                                ) { Text("%02d分".format(minute)) }
-                            } else {
-                                OutlinedButton(
-                                    onClick = { selected = selected.withMinute(minute) },
-                                    modifier = Modifier.weight(1f),
-                                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
-                                ) { Text("%02d分".format(minute)) }
-                            }
-                        }
-                    }
+
                 }
             }
         },
