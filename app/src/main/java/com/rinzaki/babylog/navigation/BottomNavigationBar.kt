@@ -1,7 +1,6 @@
 package com.rinzaki.babylog.navigation
 
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -16,15 +15,18 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.rinzaki.babylog.ui.theme.BabyLogThemeStyle
+import com.rinzaki.babylog.navigation.adaptiveNavigationBarHeightDp
 
 @Composable
 fun BabyLogNavigationBar(selectedIndex: Int, themeStyle: BabyLogThemeStyle = BabyLogThemeStyle.DEFAULT, onSelect: (Int) -> Unit) {
+    val fontScale = LocalDensity.current.fontScale
     NavigationBar(
-        modifier = Modifier.navigationBarsPadding().height(68.dp),
+        modifier = Modifier.navigationBarsPadding().height(adaptiveNavigationBarHeightDp(fontScale).dp),
         containerColor = MaterialTheme.colorScheme.surface,
         tonalElevation = 0.dp,
         windowInsets = WindowInsets(0.dp)
