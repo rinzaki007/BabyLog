@@ -28,9 +28,7 @@ internal fun LazyListScope.homePageContent(
     pendingSyncCount: Int, conflictCount: Int, showSyncDetails: Boolean,
     onOpenSettings: () -> Unit, onEditProfile: () -> Unit,
     onSaveProfile: suspend (String, LocalDate, String?, String?, Int?, Double?, Double?) -> Unit,
-    onSleepTimerComplete: (Long, Long, Int) -> Unit,
     onAddRecord: (String) -> Unit, onSelectCategory: (String) -> Unit,
-    onViewAll: () -> Unit, onEventClick: (BabyEventEntity) -> Unit,
     onToggleSyncDetails: () -> Unit, onSyncNow: () -> Unit,
     onOpenSyncSettings: () -> Unit
 ) {
@@ -69,9 +67,7 @@ internal fun LazyListScope.homePageContent(
                 onSelectCategory("喂养")
             }
         }
-        item { SleepTimerCard(onSleepTimerComplete) }
         item { TodaySummary(todayEvents, onSelectCategory) }
-        item { HomeTimelinePreview(todayEvents, onViewAll, onEventClick) }
         item {
             HomeSyncStatusCard(
                 syncLabel = syncLabel,
