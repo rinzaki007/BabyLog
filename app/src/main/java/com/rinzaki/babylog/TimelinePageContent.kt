@@ -2,9 +2,8 @@ package com.rinzaki.babylog
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Modifier
+import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.FilledTonalButton
@@ -14,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.font.FontWeight
 import com.rinzaki.babylog.data.BabyEventEntity
 import com.rinzaki.babylog.data.BabyPhotoEntity
+import com.rinzaki.babylog.ui.theme.BabyLogThemeStyle
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
