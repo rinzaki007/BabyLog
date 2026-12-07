@@ -425,6 +425,7 @@ internal fun HomeSyncStatusCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 val statusColor = when {
+                    !syncConfigured -> MaterialTheme.colorScheme.secondary
                     !syncError.isNullOrBlank() -> MaterialTheme.colorScheme.error
                     syncing -> MaterialTheme.colorScheme.primary
                     else -> MaterialTheme.colorScheme.secondary
