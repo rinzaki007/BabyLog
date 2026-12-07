@@ -293,26 +293,8 @@ private fun BabyLogApp(dao: BabyLogDao) {
                         }
                         editingProfile = false
                     },
-                    onSleepTimerComplete = { startedAt, endedAt, durationMinutes ->
-                        val now = System.currentTimeMillis()
-                        val payload = JSONObject()
-                            .put("durationMinutes", durationMinutes)
-                            .put("startedAt", startedAt)
-                            .put("endedAt", endedAt)
-                            .put("source", "timer")
-                        val event = BabyEventEntity(UUID.randomUUID().toString(), baby!!.id, "SLEEP", startedAt, payload.toString(), null, now)
-                        scope.launch {
-                            dao.upsertEvent(event)
-                            if (SyncPreferences.familyId(appContext).isNotBlank()) {
-                                dao.enqueueOperation(SyncOperationEntity(UUID.randomUUID().toString(), "event", event.id, "upsert", eventSyncPayload(event).toString(), event.serverVersion, now))
-                                SyncScheduler.enqueue(appContext)
-                            }
-                        }
-                    },
                     onAddRecord = { recordEditorState.addingEvent = it },
                     onSelectCategory = { category -> selectedEventFilter = category; navigationState.selectPage(1) },
-                    onViewAll = { navigationState.selectPage(1); selectedEventFilter = "全部" },
-                    onEventClick = { viewingEvent = it },
                     onToggleSyncDetails = { showSyncDetails = !showSyncDetails },
                     onSyncNow = { SyncScheduler.enqueue(appContext) },
                     onOpenSyncSettings = { showSyncSettings = true }
