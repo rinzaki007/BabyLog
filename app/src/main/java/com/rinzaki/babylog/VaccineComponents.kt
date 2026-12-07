@@ -11,6 +11,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import android.widget.Toast
+import com.rinzaki.babylog.data.BabyEntity
+import com.rinzaki.babylog.data.BabyLogDao
+import com.rinzaki.babylog.data.SyncOperationEntity
+import com.rinzaki.babylog.sync.SyncPreferences
+import com.rinzaki.babylog.sync.SyncScheduler
+import com.rinzaki.babylog.sync.eventSyncPayload
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import java.util.UUID
 import com.rinzaki.babylog.data.BabyEventEntity
 import org.json.JSONObject
 import java.text.SimpleDateFormat
@@ -287,7 +298,58 @@ internal fun VaccineScheduleSection(
 }
 
 @Composable
-internal fun VaccinePage(events: List<BabyEventEntity>, birthDate: LocalDate, sex: String?, onSave: (BabyEventEntity?, JSONObject, Long, (Boolean) -> Unit) -> Unit, onDelete: (BabyEventEntity) -> Unit) {
+internal fun VaccinePage(dao: BabyLogDao, baby: BabyEntity, events: List<BabyEventEntity>) {
+    val appContext = LocalContext.current.applicationContext
+    val scope = rememberCoroutineScope()
+    val birthDate = java.time.Instant.ofEpochMilli(baby.birthTime).atZone(ZoneId.systemDefault()).toLocalDate()
+    val sex = baby.sex
+    val onSave: (BabyEventEntity?, JSONObject, Long, (Boolean) -> Unit) -> Unit = { existing, payload, timestamp, onComplete ->
+        val now = System.currentTimeMillis()
+        scope.launch {
+            val vaccine = existing?.copy(occurredAt = timestamp, payloadJson = payload.toString(), updatedAt = now, syncStatus = "PENDING")
+                ?: BabyEventEntity(UUID.randomUUID().toString(), baby.id, "VACCINE", timestamp, payload.toString(), null, now)
+            try {
+                dao.upsertEvent(vaccine)
+            } catch (error: Exception) {
+                Toast.makeText(appContext, "保存接种记录失败，请稍后重试", Toast.LENGTH_LONG).show()
+                onComplete(false)
+                return@launch
+            }
+            onComplete(true)
+            if (SyncPreferences.familyId(appContext).isNotBlank()) {
+                try {
+                    dao.clearPendingOperations("event", vaccine.id)
+                    dao.enqueueOperation(SyncOperationEntity(UUID.randomUUID().toString(), "event", vaccine.id, "upsert", eventSyncPayload(vaccine).toString(), vaccine.serverVersion, now))
+                    SyncScheduler.enqueue(appContext)
+                } catch (syncError: Exception) {
+                    Toast.makeText(appContext, "接种记录已保存到本机，但同步任务创建失败，请稍后重试", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+    val onDelete: (BabyEventEntity) -> Unit = { event ->
+        scope.launch {
+            val now = System.currentTimeMillis()
+            try {
+                dao.softDeleteEvent(event.id, now)
+            } catch (error: Exception) {
+                Toast.makeText(appContext, "删除接种记录失败，请稍后重试", Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            if (SyncPreferences.familyId(appContext).isNotBlank()) {
+                try {
+                    val deleted = dao.getEvent(event.id)
+                    if (deleted != null) {
+                        dao.clearPendingOperations("event", deleted.id)
+                        dao.enqueueOperation(SyncOperationEntity(UUID.randomUUID().toString(), "event", deleted.id, "delete", eventSyncPayload(deleted).toString(), deleted.serverVersion, now))
+                        SyncScheduler.enqueue(appContext)
+                    }
+                } catch (syncError: Exception) {
+                    Toast.makeText(appContext, "接种记录已在本机删除，但同步任务创建失败，请稍后重试", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
     var showEditor by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<BabyEventEntity?>(null) }
