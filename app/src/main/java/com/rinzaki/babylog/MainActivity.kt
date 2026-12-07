@@ -320,7 +320,7 @@ private fun BabyLogApp(dao: BabyLogDao) {
                     },
                     onAddRecord = { recordEditorState.addingEvent = it },
                     onSelectCategory = { category -> selectedEventFilter = category; navigationState.selectPage(1) },
-                    onViewAll = { selectedNav = 1; selectedEventFilter = "全部" },
+                    onViewAll = { navigationState.selectPage(1); selectedEventFilter = "全部" },
                     onEventClick = { viewingEvent = it },
                     onToggleSyncDetails = { showSyncDetails = !showSyncDetails },
                     onSyncNow = { SyncScheduler.enqueue(appContext) },
