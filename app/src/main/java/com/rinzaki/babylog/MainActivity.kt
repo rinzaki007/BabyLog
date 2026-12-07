@@ -22,7 +22,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,7 +42,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.items
@@ -82,13 +80,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.rinzaki.babylog.navigation.adaptivePageContentWidthDp
 import com.rinzaki.babylog.navigation.BabyLogDestination
 import com.rinzaki.babylog.navigation.BabyLogNavigationBar
+import com.rinzaki.babylog.navigation.rememberBabyLogNavigationState
 import com.rinzaki.babylog.ui.theme.BabyLogTheme
 import com.rinzaki.babylog.ui.theme.BabyLogThemePreferences
 import com.rinzaki.babylog.ui.theme.BabyLogThemeStyle
@@ -179,7 +177,8 @@ private fun BabyLogApp(dao: BabyLogDao) {
     var deletingEvent by remember { mutableStateOf<BabyEventEntity?>(null) }
     var showSyncDetails by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val pageListStates = listOf(rememberLazyListState(), rememberLazyListState(), rememberLazyListState(), rememberLazyListState(), rememberLazyListState())
+    val navigationState = rememberBabyLogNavigationState()
+    val pageListStates = navigationState.pageListStates
     val familySyncState = rememberFamilySyncState(dao, appContext)
     val lastSyncAt = familySyncState.lastSyncAt
     val syncError = familySyncState.syncError
@@ -226,24 +225,16 @@ private fun BabyLogApp(dao: BabyLogDao) {
         timelineEvents.groupBy { java.time.Instant.ofEpochMilli(it.occurredAt).atZone(ZoneId.systemDefault()).toLocalDate() }
             .mapValues { (_, dayEvents) -> dayEvents.last().id }
     }
-    var selectedNav by remember { mutableStateOf(0) }
-    val pagerState = rememberPagerState(initialPage = 0, pageCount = { BabyLogDestination.entries.size })
-    LaunchedEffect(selectedNav) {
-        if (pagerState.currentPage != selectedNav) pagerState.animateScrollToPage(selectedNav)
-    }
-    LaunchedEffect(pagerState) {
-        snapshotFlow { pagerState.settledPage }.collect { page -> selectedNav = page }
-    }
 
     BabyLogTheme(style = selectedTheme) {
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
             bottomBar = {
-                BabyLogNavigationBar(selectedIndex = selectedNav, themeStyle = selectedTheme, onSelect = { selectedNav = it })
+                BabyLogNavigationBar(selectedIndex = navigationState.selectedIndex, themeStyle = selectedTheme, onSelect = navigationState::selectPage)
             },
         ) { scaffoldPadding ->
             HorizontalPager(
-                state = pagerState,
+                state = navigationState.pagerState,
                 modifier = Modifier.fillMaxSize().padding(scaffoldPadding),
                 beyondViewportPageCount = 1
             ) { page ->
@@ -328,7 +319,7 @@ private fun BabyLogApp(dao: BabyLogDao) {
                         }
                     },
                     onAddRecord = { recordEditorState.addingEvent = it },
-                    onSelectCategory = { category -> selectedEventFilter = category; selectedNav = 1 },
+                    onSelectCategory = { category -> selectedEventFilter = category; navigationState.selectPage(1) },
                     onViewAll = { selectedNav = 1; selectedEventFilter = "全部" },
                     onEventClick = { viewingEvent = it },
                     onToggleSyncDetails = { showSyncDetails = !showSyncDetails },
@@ -398,7 +389,7 @@ private fun BabyLogApp(dao: BabyLogDao) {
                             onDelete = { deletingEvent = it },
                             onPhotoClick = {
                                 selectedTimelinePhoto = it
-                                selectedNav = 3
+                                navigationState.selectPage(3)
                             }
                         )
                     }
