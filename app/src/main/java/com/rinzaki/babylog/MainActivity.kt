@@ -521,25 +521,22 @@ private fun BabyLogApp(dao: BabyLogDao) {
                             onInitialPhotoConsumed = { selectedTimelinePhoto = null }
                         )
                     }
-                    if (page == 1) item {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text("记录列表", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                Text("共 ${timelineTotal} 条记录", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            FilledTonalButton(onClick = { showRecordTypePicker = true }) {
-                                Text("＋ 记一笔")
-                            }
-                        }
-                    }
-                    if (page == 1) item {
-                        TimelineFilterControls(
+                    if (page == 1) {
+                        timelinePageContent(
+                            events = timelineEvents,
+                            totalCount = timelineTotal,
+                            loading = timelineLoading,
+                            error = timelineError,
+                            loadMoreError = timelineLoadMoreError,
                             selectedStartDate = selectedStartDate,
                             selectedEndDate = selectedEndDate,
                             selectedEventFilter = selectedEventFilter,
-                            isDatePresetSelected = { preset ->
-                                timelineDatePresetIsSelected(preset, LocalDate.now(), selectedStartDate, selectedEndDate)
-                            },
+                            selectedTheme = selectedTheme,
+                            dayCounts = timelineDayCounts,
+                            linkedPhotos = timelineLinkedPhotos,
+                            photosByDay = timelinePhotosByDay,
+                            lastEventIdByDay = lastTimelineEventIdByDay,
+                            onAddRecord = { showRecordTypePicker = true },
                             onStartDateClick = { showStartDatePicker = true },
                             onEndDateClick = { showEndDatePicker = true },
                             onDatePresetClick = { preset ->
@@ -547,81 +544,22 @@ private fun BabyLogApp(dao: BabyLogDao) {
                                 selectedStartDate = range.first
                                 selectedEndDate = range.second
                             },
-                            onCategoryClick = { category -> selectedEventFilter = category },
-                            onResetClick = {
+                            onCategoryClick = { selectedEventFilter = it },
+                            onResetFilters = {
                                 selectedStartDate = null
                                 selectedEndDate = null
                                 selectedEventFilter = "全部"
-                            }
-                        )
-                    }
-                    if (page == 1 && timelineEvents.isEmpty() && timelineLoading && timelineError == null) item {
-                        TimelineLoadingState()
-                    }
-                    if (page == 1 && timelineError != null) item {
-                        TimelineErrorState(
-                            message = timelineError ?: "加载失败，请重试",
-                            isLoading = timelineLoading,
-                            onRetry = { timelineRetryToken++ }
-                        )
-                    }
-                    if (page == 1 && timelineEvents.isEmpty() && !timelineLoading && timelineError == null) {
-                        item {
-                            val emptyState = timelineEmptyState(
-                                hasDateFilter = selectedStartDate != null || selectedEndDate != null,
-                                selectedFilter = selectedEventFilter
-                            )
-                            TimelineEmptyStateContent(
-                                theme = selectedTheme,
-                                title = emptyState.title,
-                                description = emptyState.description,
-                                onClearFilters = if (emptyState.canClearFilters) {
-                                    {
-                                        selectedStartDate = null
-                                        selectedEndDate = null
-                                        selectedEventFilter = "全部"
-                                    }
-                                } else null
-                            )
-                        }
-                    } else if (page == 1) itemsIndexed(timelineEvents, key = { _, event -> event.id }) { index, event ->
-                        val zone = ZoneId.systemDefault()
-                        val eventDay = java.time.Instant.ofEpochMilli(event.occurredAt).atZone(zone).toLocalDate()
-                        val previousDay = timelineEvents.getOrNull(index - 1)?.let { java.time.Instant.ofEpochMilli(it.occurredAt).atZone(zone).toLocalDate() }
-                        TimelineEventItem(
-                            event = event,
-                            eventDay = eventDay,
-                            showDayHeader = index == 0 || previousDay != eventDay,
-                            dayCount = timelineDayCounts[eventDay] ?: 1,
-                            linkedPhotos = timelineLinkedPhotos[event.id].orEmpty(),
-                            dayPhotos = timelinePhotosByDay[eventDay].orEmpty(),
-                            showDayPhotos = lastTimelineEventIdByDay[eventDay] == event.id,
-                            onEventClick = { viewingEvent = event },
-                            onEdit = { editingEvent = event },
-                            onDelete = { deletingEvent = event },
-                            onPhotoClick = { photo ->
-                                selectedTimelinePhoto = photo
+                            },
+                            onRetry = { timelineRetryToken++ },
+                            onLoadMore = { scope.launch { loadMoreTimelinePage() } },
+                            onEventClick = { viewingEvent = it },
+                            onEdit = { editingEvent = it },
+                            onDelete = { deletingEvent = it },
+                            onPhotoClick = {
+                                selectedTimelinePhoto = it
                                 selectedNav = 3
                             }
                         )
-                    }
-                    if (page == 1 && timelineLoadMoreError != null) item {
-                        TimelineLoadMoreError(
-                            message = timelineLoadMoreError ?: "加载失败，请重试",
-                            isLoading = timelineLoading,
-                            onRetry = { scope.launch { loadMoreTimelinePage() } }
-                        )
-                    }
-                    if (page == 1 && timelineEvents.size < timelineTotal) item {
-                        TimelineLoadMoreButton(
-                            isLoading = timelineLoading,
-                            displayedCount = timelineEvents.size,
-                            totalCount = timelineTotal,
-                            onClick = { scope.launch { loadMoreTimelinePage() } }
-                        )
-                    }
-                    if (page == 1 && timelineEvents.isNotEmpty() && timelineEvents.size >= timelineTotal && timelineLoadMoreError == null) item {
-                        TimelineEndOfListLabel(count = timelineEvents.size)
                     }
                     if (page == 4) item {
                         VaccinePage(vaccineEvents, birthDate = java.time.Instant.ofEpochMilli(baby.birthTime).atZone(ZoneId.systemDefault()).toLocalDate(), sex = baby.sex, onSave = { existing, payload, timestamp, onComplete ->
