@@ -585,7 +585,7 @@ private fun BabyLogApp(dao: BabyLogDao) {
                     } })
                     }
 
-                } else if (page == 0) item { Text("创建宝宝档案后，就可以开始记录每天的生活点滴。", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                }
             }
             }
         }
