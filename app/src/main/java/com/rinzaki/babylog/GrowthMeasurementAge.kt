@@ -48,9 +48,9 @@ internal fun growthMeasurementAgeLabel(
 
 
 /**
- * Returns the ordinal calendar day of life: the birth date is day 1,
- * regardless of the time of birth. This is intentionally different from
- * completed 24-hour periods used by elapsed-age calculations.
+ * Returns completed calendar days since the birth date.
+ * The birth date itself is day 0; the following calendar date is day 1.
+ * This uses local calendar dates, regardless of the time of birth.
  */
 internal fun birthCalendarDayNumber(
     birthTime: Long,
@@ -59,5 +59,5 @@ internal fun birthCalendarDayNumber(
 ): Long {
     val birthDate = Instant.ofEpochMilli(birthTime).atZone(zone).toLocalDate()
     if (referenceDate.isBefore(birthDate)) return 0L
-    return ChronoUnit.DAYS.between(birthDate, referenceDate) + 1L
+    return ChronoUnit.DAYS.between(birthDate, referenceDate)
 }

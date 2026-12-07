@@ -354,8 +354,8 @@ internal fun GrowthSection(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        GrowthOverviewCard(baby, events)
         FeedingTrendChart(baby, allEvents)
+        GrowthOverviewCard(baby, events)
     }
     var showGrowthDetails by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
