@@ -108,9 +108,6 @@ import com.rinzaki.babylog.sync.SyncScheduler
 import com.rinzaki.babylog.sync.SyncSettingsDialog
 import com.rinzaki.babylog.sync.babySyncPayload
 import com.rinzaki.babylog.sync.eventSyncPayload
-import com.rinzaki.babylog.sync.photoSyncPayload
-import com.rinzaki.babylog.sync.mimeTypeForPath
-import com.rinzaki.babylog.sync.deletePhotoLocalArtifacts
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.delay
@@ -125,7 +122,6 @@ import java.time.format.DateTimeFormatter
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
-import java.io.File
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 
