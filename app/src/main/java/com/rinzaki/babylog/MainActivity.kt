@@ -378,7 +378,7 @@ private fun BabyLogApp(dao: BabyLogDao) {
                 if (page == 0) item { HomeDashboardHeader(todayDate = todayDate, themeStyle = selectedTheme) { showAppSettings = true } }
                 if (page == 1) item { ThemePageBanner(selectedTheme, "日常记录", "喂养、护理、睡眠与成长，按时间整理", ThemeCharacterPose.TIMELINE) }
                 if (page == 2) item { ThemePageBanner(selectedTheme, "成长记录", "陪伴宝宝一点点长大", ThemeCharacterPose.GROWTH) }
-                if (page == 3) item { ThemePageBanner(selectedTheme, "照片时光", "按日期或月龄，收藏成长的每个瞬间", ThemeCharacterPose.ALBUM) }
+                if (page == 3) item { ThemePageBanner(selectedTheme, "照片时光", "按每日时间线，收藏成长的每个瞬间", ThemeCharacterPose.ALBUM) }
                 if (page == 4) item { ThemePageBanner(selectedTheme, "疫苗接种", "记录每一次安心守护", ThemeCharacterPose.VACCINE) }
                 if (page == 0) item {
                     if (baby == null || editingProfile) {
