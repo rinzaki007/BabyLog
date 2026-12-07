@@ -204,12 +204,9 @@ private fun BabyLogApp(dao: BabyLogDao) {
     var editingProfile by remember { mutableStateOf(false) }
     var showSyncSettings by remember { mutableStateOf(false) }
     var showAppSettings by remember { mutableStateOf(false) }
-    var addingEvent by remember { mutableStateOf<String?>(null) }
-    var showRecordTypePicker by remember { mutableStateOf(false) }
-    var editingEvent by remember { mutableStateOf<BabyEventEntity?>(null) }
+    val recordEditorState = rememberRecordEditorState()
     var viewingEvent by remember { mutableStateOf<BabyEventEntity?>(null) }
     var deletingEvent by remember { mutableStateOf<BabyEventEntity?>(null) }
-    var savingEvent by remember { mutableStateOf(false) }
     var showSyncDetails by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val pageListStates = listOf(rememberLazyListState(), rememberLazyListState(), rememberLazyListState(), rememberLazyListState(), rememberLazyListState())
@@ -441,7 +438,7 @@ private fun BabyLogApp(dao: BabyLogDao) {
                             }
                         }
                     },
-                    onAddRecord = { addingEvent = it },
+                    onAddRecord = { recordEditorState.addingEvent = it },
                     onSelectCategory = { category -> selectedEventFilter = category; selectedNav = 1 },
                     onViewAll = { selectedNav = 1; selectedEventFilter = "全部" },
                     onEventClick = { viewingEvent = it },
@@ -491,7 +488,7 @@ private fun BabyLogApp(dao: BabyLogDao) {
                             linkedPhotos = timelineLinkedPhotos,
                             photosByDay = timelinePhotosByDay,
                             lastEventIdByDay = lastTimelineEventIdByDay,
-                            onAddRecord = { showRecordTypePicker = true },
+                            onAddRecord = { recordEditorState.showRecordTypePicker = true },
                             onStartDateClick = { showStartDatePicker = true },
                             onEndDateClick = { showEndDatePicker = true },
                             onDatePresetClick = { preset ->
@@ -508,7 +505,7 @@ private fun BabyLogApp(dao: BabyLogDao) {
                             onRetry = { timelineRetryToken++ },
                             onLoadMore = { scope.launch { loadMoreTimelinePage() } },
                             onEventClick = { viewingEvent = it },
-                            onEdit = { editingEvent = it },
+                            onEdit = { recordEditorState.editingEvent = it },
                             onDelete = { deletingEvent = it },
                             onPhotoClick = {
                                 selectedTimelinePhoto = it
@@ -586,7 +583,7 @@ private fun BabyLogApp(dao: BabyLogDao) {
             onDismiss = { viewingEvent = null },
             onEdit = {
                 viewingEvent = null
-                editingEvent = target
+                recordEditorState.editingEvent = target
             },
             onDelete = {
                 viewingEvent = null
@@ -656,52 +653,7 @@ private fun BabyLogApp(dao: BabyLogDao) {
         }
     )
 
-    if (showRecordTypePicker) {
-        RecordTypePickerSheet(
-            onDismiss = { showRecordTypePicker = false },
-            onSelect = { type ->
-                showRecordTypePicker = false
-                addingEvent = type
-            }
-        )
-    }
-
-    if ((addingEvent != null || editingEvent != null) && baby != null) {
-        val currentEvent = editingEvent
-        EventEditor(currentEvent?.eventType ?: addingEvent!!, existing = currentEvent, onDismiss = { if (!savingEvent) { addingEvent = null; editingEvent = null } }, saving = savingEvent) { type, payload, occurredAt, keepOpen, onComplete ->
-            if (savingEvent) return@EventEditor
-            savingEvent = true
-            val now = System.currentTimeMillis()
-            scope.launch {
-                try {
-                    val event = currentEvent?.copy(
-                        eventType = type, occurredAt = occurredAt, payloadJson = payload.toString(),
-                        updatedAt = now, syncStatus = "PENDING", deletedAt = null
-                    ) ?: BabyEventEntity(UUID.randomUUID().toString(), baby.id, type, occurredAt, payload.toString(), null, now)
-                    dao.upsertEvent(event)
-                    if (SyncPreferences.familyId(appContext).isNotBlank()) {
-                        try {
-                            dao.clearPendingOperations("event", event.id)
-                            dao.enqueueOperation(SyncOperationEntity(UUID.randomUUID().toString(), "event", event.id, "upsert", eventSyncPayload(event).toString(), event.serverVersion, now))
-                            SyncScheduler.enqueue(appContext)
-                        } catch (syncError: Exception) {
-                            Toast.makeText(appContext, "记录已保存到本机，但同步任务创建失败，请稍后重试", Toast.LENGTH_LONG).show()
-                        }
-                    }
-                    onComplete(true)
-                    if (!keepOpen) {
-                        addingEvent = null
-                        editingEvent = null
-                    }
-                } catch (error: Exception) {
-                    onComplete(false)
-                    Toast.makeText(appContext, "保存记录失败，请检查后重试", Toast.LENGTH_LONG).show()
-                } finally {
-                    savingEvent = false
-                }
-            }
-        }
-    }
+    RecordEditorHost(dao = dao, baby = baby, state = recordEditorState)
     }
     }
 }
