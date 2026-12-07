@@ -42,6 +42,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -539,6 +540,26 @@ internal fun BabyAlbumSection(
                     }
                     }
                     Box(Modifier.fillMaxWidth().weight(1f)) {
+                        // Use the active photo as a soft, blurred backdrop so portrait and
+                        // landscape images feel edge-to-edge without cropping the main image.
+                        if (activeBitmap != null) {
+                            Image(
+                                activeBitmap.asImageBitmap(),
+                                contentDescription = null,
+                                modifier = Modifier.fillMaxSize()
+                                    .blur(28.dp)
+                                    .graphicsLayer {
+                                        scaleX = 1.14f
+                                        scaleY = 1.14f
+                                        alpha = 0.58f
+                                    },
+                                contentScale = ContentScale.Crop
+                            )
+                            Box(
+                                Modifier.fillMaxSize()
+                                    .background(Color.Black.copy(alpha = 0.24f))
+                            )
+                        }
                         HorizontalPager(
                         state = pagerState,
                         modifier = Modifier.fillMaxSize().onSizeChanged { viewportSize = it },
