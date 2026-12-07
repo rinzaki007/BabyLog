@@ -185,6 +185,45 @@ private fun BabyLogApp(dao: BabyLogDao) {
     val syncConsistency = familySyncState.syncConsistency
     val pendingSyncCount = familySyncState.pendingSyncCount
     val syncConflictCount = familySyncState.syncConflictCount
+    var selectedEventFilter by remember { mutableStateOf("全部") }
+    var selectedStartDate by remember { mutableStateOf<LocalDate?>(null) }
+    var selectedEndDate by remember { mutableStateOf<LocalDate?>(null) }
+    var selectedTimelinePhoto by remember { mutableStateOf<BabyPhotoEntity?>(null) }
+    var showStartDatePicker by remember { mutableStateOf(false) }
+    var showEndDatePicker by remember { mutableStateOf(false) }
+    val timelineEventType = timelineEventTypeForFilter(selectedEventFilter)
+    val timelineStartAt = selectedStartDate?.atStartOfDay(ZoneId.systemDefault())?.toInstant()?.toEpochMilli()
+    val timelineEndAt = selectedEndDate?.plusDays(1)?.atStartOfDay(ZoneId.systemDefault())?.toInstant()?.toEpochMilli()
+    LaunchedEffect(selectedEventFilter, selectedStartDate, selectedEndDate) {
+        pageListStates[1].scrollToItem(0)
+    }
+    val timelineState = rememberTimelinePageState(
+        dao = dao,
+        babyId = baby?.id,
+        eventType = timelineEventType,
+        startAt = timelineStartAt,
+        endAt = timelineEndAt,
+        eventRevision = eventRevision,
+        photoRevision = photoRevision
+    )
+    val timelineEvents = timelineState.events
+    val timelinePhotos = timelineState.photos
+    val timelineLinkedPhotos = timelineState.linkedPhotos
+    val timelineTotal = timelineState.total
+    val timelineLoading = timelineState.loading
+    val timelineError = timelineState.error
+    val timelineLoadMoreError = timelineState.loadMoreError
+    // Pre-group once per data change instead of scanning the full lists for every row.
+    val timelinePhotosByDay = remember(timelinePhotos) {
+        timelinePhotos.groupBy { java.time.Instant.ofEpochMilli(it.takenAt).atZone(ZoneId.systemDefault()).toLocalDate() }
+    }
+    val timelineDayCounts = remember(timelineEvents) {
+        timelineEvents.groupingBy { java.time.Instant.ofEpochMilli(it.occurredAt).atZone(ZoneId.systemDefault()).toLocalDate() }.eachCount()
+    }
+    val lastTimelineEventIdByDay = remember(timelineEvents) {
+        timelineEvents.groupBy { java.time.Instant.ofEpochMilli(it.occurredAt).atZone(ZoneId.systemDefault()).toLocalDate() }
+            .mapValues { (_, dayEvents) -> dayEvents.last().id }
+    }
     var selectedNav by remember { mutableStateOf(0) }
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { BabyLogDestination.entries.size })
     LaunchedEffect(selectedNav) {
