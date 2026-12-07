@@ -211,7 +211,7 @@ private class GrowthReportPdfRenderer(
             report.periodSummaries.forEach { period ->
                 drawText(period.periodLabel, boldPaint)
                 drawText(
-                    "记录 ${period.eventCount} 条 · 喂养 ${period.feedingCount} 次（${period.recordedMilkMl} ml） · 睡眠 ${formatDuration(period.sleepMinutes)} · 护理 ${period.diaperCount} 次 · 测量 ${period.growthMeasurementCount} 次 · 里程碑 ${period.milestoneCount} 个 · 辅食 ${period.solidFoodCount} 次",
+                    "记录 ${period.eventCount} 条 · 喂养 ${period.feedingCount} 次（${period.recordedMilkMl} ml） · 睡眠 ${formatDuration(period.sleepMinutes)} · 护理 ${period.diaperCount} 次 · 测量 ${period.growthMeasurementCount} 次 · 里程碑 ${period.milestoneCount} 个 · 辅食 ${period.solidFoodCount} 次 · 补充 ${period.supplementCount} 次 · 疫苗 ${period.vaccineCount} 次 · 体温 ${period.temperatureCount} 次",
                     smallPaint,
                     14f
                 )
