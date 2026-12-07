@@ -219,6 +219,7 @@ private fun BabyLogApp(dao: BabyLogDao) {
     var selectedEventFilter by remember { mutableStateOf("全部") }
     var selectedStartDate by remember { mutableStateOf<LocalDate?>(null) }
     var selectedEndDate by remember { mutableStateOf<LocalDate?>(null) }
+    var selectedTimelinePhoto by remember { mutableStateOf<BabyPhotoEntity?>(null) }
     var showStartDatePicker by remember { mutableStateOf(false) }
     var showEndDatePicker by remember { mutableStateOf(false) }
     val timelineEventType = timelineEventTypeForFilter(selectedEventFilter)
