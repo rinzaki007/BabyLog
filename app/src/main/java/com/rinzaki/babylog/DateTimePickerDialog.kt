@@ -21,6 +21,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,6 +31,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardActions
+import androidx.compose.ui.text.input.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -101,14 +109,18 @@ internal fun DateTimeOptionDialog(
                         Text("24 小时制", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text("小时", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            OptionPicker("时", "%02d".format(selected.hour), (0..23).toList().map { "%02d".format(it) }) { selected = selected.withHour(it.toInt()) }
-                        }
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text("分钟", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            OptionPicker("分", "%02d".format(selected.minute), (0..59).toList().map { "%02d".format(it) }) { selected = selected.withMinute(it.toInt()) }
-                        }
+                        TimeNumberField(
+                            value = selected.hour,
+                            label = "小时（00–23）",
+                            range = 0..23,
+                            modifier = Modifier.weight(1f)
+                        ) { selected = selected.withHour(it) }
+                        TimeNumberField(
+                            value = selected.minute,
+                            label = "分钟（00–59）",
+                            range = 0..59,
+                            modifier = Modifier.weight(1f)
+                        ) { selected = selected.withMinute(it) }
                     }
 
                 }
@@ -138,4 +150,48 @@ private fun OptionPicker(
             }
         }
     }
+}
+@Composable
+private fun TimeNumberField(
+    value: Int,
+    label: String,
+    range: IntRange,
+    modifier: Modifier = Modifier,
+    onValueChange: (Int) -> Unit
+) {
+    var fieldValue by remember(value) {
+        mutableStateOf(TextFieldValue("%02d".format(value), selection = TextRange(0, 2)))
+    }
+
+    fun commit() {
+        val parsed = fieldValue.text.toIntOrNull()
+        if (parsed != null && parsed in range) {
+            onValueChange(parsed)
+            fieldValue = TextFieldValue("%02d".format(parsed), selection = TextRange(0, 2))
+        } else {
+            fieldValue = TextFieldValue("%02d".format(value), selection = TextRange(0, 2))
+        }
+    }
+
+    OutlinedTextField(
+        value = fieldValue,
+        onValueChange = { updated ->
+            val digits = updated.text.filter(Char::isDigit).take(2)
+            fieldValue = TextFieldValue(digits, selection = TextRange(digits.length))
+            if (digits.length == 2) {
+                digits.toIntOrNull()?.takeIf { it in range }?.let(onValueChange)
+            }
+        },
+        modifier = modifier.onFocusChanged { focus ->
+            if (focus.isFocused && fieldValue.text.length == 2) {
+                fieldValue = fieldValue.copy(selection = TextRange(0, 2))
+            } else if (!focus.isFocused) {
+                commit()
+            }
+        },
+        label = { Text(label) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { commit() })
+    )
 }
