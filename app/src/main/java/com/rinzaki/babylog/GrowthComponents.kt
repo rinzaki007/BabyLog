@@ -350,8 +350,13 @@ internal fun GrowthSection(
     val chartPrimary = MaterialTheme.colorScheme.primary
     val chartSecondary = MaterialTheme.colorScheme.secondary
     val chartGrid = MaterialTheme.colorScheme.outlineVariant
-    GrowthOverviewCard(baby, events)
-    FeedingTrendChart(baby, allEvents)
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        GrowthOverviewCard(baby, events)
+        FeedingTrendChart(baby, allEvents)
+    }
     var showGrowthDetails by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         GrowthSectionHeader(
