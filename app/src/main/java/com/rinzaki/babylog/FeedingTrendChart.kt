@@ -78,7 +78,7 @@ internal fun FeedingTrendChart(
                             verticalArrangement = Arrangement.Bottom
                         ) {
                             Text(
-                                "${point.value.toInt()} ml",
+                                if (point.observationCount > 0) "${point.value.toInt()} ml" else "—",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1
