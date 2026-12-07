@@ -22,6 +22,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
+import com.rinzaki.babylog.data.BabyLogDao
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import android.widget.Toast
 import com.rinzaki.babylog.data.BabyEntity
 import com.rinzaki.babylog.data.BabyEventEntity
 import java.io.File
@@ -36,7 +47,10 @@ private const val PDF_PAGE_HEIGHT = 842
 private const val PDF_MARGIN = 44f
 
 @Composable
-internal fun GrowthReportCard(isExporting: Boolean, onExport: () -> Unit) {
+internal fun GrowthReportCard(dao: BabyLogDao, baby: BabyEntity) {
+    val context = LocalContext.current.applicationContext
+    val scope = rememberCoroutineScope()
+    var isExporting by remember { mutableStateOf(false) }
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
@@ -52,7 +66,29 @@ internal fun GrowthReportCard(isExporting: Boolean, onExport: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Button(onClick = onExport, enabled = !isExporting, modifier = Modifier.fillMaxWidth()) {
+            Button(
+                onClick = {
+                    if (isExporting) return@Button
+                    isExporting = true
+                    scope.launch {
+                        try {
+                            val events = withContext(Dispatchers.IO) { dao.getGrowthReportEvents(baby.id) }
+                            val file = withContext(Dispatchers.IO) { createGrowthReportPdf(context, baby, events) }
+                            shareGrowthReport(context, file)
+                        } catch (error: Exception) {
+                            Toast.makeText(
+                                context,
+                                "生成成长报告失败：${error.message ?: "请稍后重试"}",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        } finally {
+                            isExporting = false
+                        }
+                    }
+                },
+                enabled = !isExporting,
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 Text(if (isExporting) "正在生成报告…" else "生成并分享成长报告 PDF")
             }
             Text(
@@ -134,6 +170,21 @@ private class GrowthReportPdfRenderer(
         color = android.graphics.Color.rgb(183, 121, 105)
         strokeWidth = 1f
     }
+    private val chartLinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.rgb(183, 121, 105)
+        strokeWidth = 2.4f
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+    private val chartPointPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.rgb(91, 75, 132)
+        style = Paint.Style.FILL
+    }
+    private val gridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.rgb(229, 224, 231)
+        strokeWidth = 0.8f
+    }
     private var pageNumber = 0
     private var page: PdfDocument.Page? = null
     private var canvas: Canvas? = null
@@ -150,9 +201,16 @@ private class GrowthReportPdfRenderer(
         drawSection("成长记录概览")
         drawText("记录总数：${report.eventCount} 条")
         drawText("成长测量：${report.growthMeasurements.size} 条（含出生测量） · 成长里程碑：${report.milestones.size} 个")
-        drawText("喂养：${report.feedingCount} 次 · 已记录奶量：${report.recordedMilkMl} ml · 亲喂：${report.breastfeedingMinutes} 分钟")
+        drawText("喂养：${report.feedingCount} 次 · 已记录奶量：${report.recordedMilkMl} ml")
         drawText("睡眠：${formatDuration(report.sleepMinutes)} · 日常护理：${report.diaperCount} 次")
         drawText("辅食：${report.solidFoodCount} 次 · 营养补充：${report.supplementCount} 次 · 疫苗：${report.vaccineCount} 次 · 体温：${report.temperatureCount} 次")
+        if (report.growthMeasurements.any { it.weightKg != null || it.lengthCm != null || it.headCircumferenceCm != null }) {
+            drawSection("成长变化曲线")
+            drawMeasurementChart("体重", report.growthMeasurements.mapNotNull { point -> point.weightKg?.let { point.occurredAt to it } }, "kg")
+            drawMeasurementChart("身长", report.growthMeasurements.mapNotNull { point -> point.lengthCm?.let { point.occurredAt to it } }, "cm")
+            drawMeasurementChart("头围", report.growthMeasurements.mapNotNull { point -> point.headCircumferenceCm?.let { point.occurredAt to it } }, "cm")
+            drawText("曲线仅连接实际记录的测量点；未记录的日期不会插值或补值。", smallPaint)
+        }
         drawSection("成长测量")
         if (report.growthMeasurements.isEmpty()) {
             drawText("暂未记录出生测量或后续成长数据。", smallPaint)
@@ -186,6 +244,52 @@ private class GrowthReportPdfRenderer(
         drawText("本报告由 BabyLog 根据当前设备中的已有记录自动整理。未填写的数据不会推测或补全。", smallPaint)
         drawText("本报告仅用于家庭成长记录与回顾，不构成医疗建议、发育评估或诊断。", smallPaint)
         finishPage()
+    }
+
+    private fun drawMeasurementChart(title: String, points: List<Pair<Long, Double>>, unit: String) {
+        if (points.isEmpty()) return
+        ensureSpace(154f)
+        drawText(title, boldPaint, 15f)
+        if (points.size == 1) {
+            drawText("目前仅有 1 次有效测量：${"%.2f".format(Locale.CHINA, points.first().second)} $unit", smallPaint)
+            return
+        }
+        val ordered = points.sortedBy { it.first }
+        val left = PDF_MARGIN + 42f
+        val right = PDF_PAGE_WIDTH - PDF_MARGIN - 8f
+        val top = y + 8f
+        val bottom = top + 88f
+        val values = ordered.map { it.second }
+        val rawMin = values.minOrNull() ?: return
+        val rawMax = values.maxOrNull() ?: return
+        val spread = (rawMax - rawMin).takeIf { it > 0.0001 } ?: maxOf(kotlin.math.abs(rawMax) * 0.08, 0.1)
+        val minValue = rawMin - spread * 0.12
+        val maxValue = rawMax + spread * 0.12
+        repeat(3) { index ->
+            val fraction = index / 2f
+            val gridY = top + (bottom - top) * fraction
+            canvas?.drawLine(left, gridY, right, gridY, gridPaint)
+            val labelValue = maxValue - (maxValue - minValue) * fraction
+            val label = "%.1f".format(Locale.CHINA, labelValue)
+            canvas?.drawText(label, PDF_MARGIN, gridY + 3f, smallPaint)
+        }
+        val firstAt = ordered.first().first
+        val lastAt = ordered.last().first
+        val timeSpan = (lastAt - firstAt).coerceAtLeast(1L).toFloat()
+        val coordinates = ordered.map { (timestamp, value) ->
+            val x = left + ((timestamp - firstAt).toFloat() / timeSpan) * (right - left)
+            val normalized = ((value - minValue) / (maxValue - minValue)).toFloat()
+            val pointY = bottom - normalized * (bottom - top)
+            x to pointY
+        }
+        coordinates.zipWithNext().forEach { (start, end) ->
+            canvas?.drawLine(start.first, start.second, end.first, end.second, chartLinePaint)
+        }
+        coordinates.forEach { (x, pointY) -> canvas?.drawCircle(x, pointY, 3.2f, chartPointPaint) }
+        canvas?.drawText(formatDate(firstAt), left, bottom + 14f, smallPaint)
+        val lastLabel = formatDate(lastAt)
+        canvas?.drawText(lastLabel, right - smallPaint.measureText(lastLabel), bottom + 14f, smallPaint)
+        y = bottom + 29f
     }
 
     private fun startPage() {
