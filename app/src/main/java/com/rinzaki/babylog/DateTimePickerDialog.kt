@@ -34,8 +34,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardActions
-import androidx.compose.ui.text.input.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.Modifier
@@ -56,7 +56,6 @@ internal fun DateTimeOptionDialog(
     var selected by remember(initial) { mutableStateOf(initial) }
     val today = LocalDate.now()
     val currentYear = today.year
-    val quickTimes = remember { dateTimeQuickOptions(LocalDateTime.now()) }
     val dateLabel = selected.format(DateTimeFormatter.ofPattern("yyyy年M月d日 EEEE", Locale.CHINA))
     val timeLabel = selected.format(DateTimeFormatter.ofPattern("HH:mm", Locale.CHINA))
     AlertDialog(
