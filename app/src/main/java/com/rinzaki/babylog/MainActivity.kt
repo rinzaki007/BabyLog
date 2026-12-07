@@ -178,12 +178,13 @@ private fun BabyLogApp(dao: BabyLogDao) {
     var showSyncDetails by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val pageListStates = listOf(rememberLazyListState(), rememberLazyListState(), rememberLazyListState(), rememberLazyListState(), rememberLazyListState())
-    var lastSyncAt by remember { mutableStateOf(SyncPreferences.lastSyncAt(appContext)) }
-    var syncError by remember { mutableStateOf(SyncPreferences.lastSyncError(appContext)) }
-    var syncing by remember { mutableStateOf(SyncPreferences.isSyncing(appContext)) }
-    var syncConsistency by remember { mutableStateOf(SyncPreferences.lastConsistency(appContext)) }
-    var pendingSyncCount by remember { mutableStateOf(0) }
-    var syncConflictCount by remember { mutableStateOf(0) }
+    val familySyncState = rememberFamilySyncState(dao, appContext)
+    val lastSyncAt = familySyncState.lastSyncAt
+    val syncError = familySyncState.syncError
+    val syncing = familySyncState.syncing
+    val syncConsistency = familySyncState.syncConsistency
+    val pendingSyncCount = familySyncState.pendingSyncCount
+    val syncConflictCount = familySyncState.syncConflictCount
     var selectedEventFilter by remember { mutableStateOf("全部") }
     var selectedStartDate by remember { mutableStateOf<LocalDate?>(null) }
     var selectedEndDate by remember { mutableStateOf<LocalDate?>(null) }
@@ -222,27 +223,6 @@ private fun BabyLogApp(dao: BabyLogDao) {
     val lastTimelineEventIdByDay = remember(timelineEvents) {
         timelineEvents.groupBy { java.time.Instant.ofEpochMilli(it.occurredAt).atZone(ZoneId.systemDefault()).toLocalDate() }
             .mapValues { (_, dayEvents) -> dayEvents.last().id }
-    }
-    LaunchedEffect(Unit) {
-        if (SyncPreferences.familyId(appContext).isNotBlank()) SyncScheduler.schedule(appContext)
-        var lastForegroundSync = 0L
-        while (true) {
-            lastSyncAt = SyncPreferences.lastSyncAt(appContext)
-            syncError = SyncPreferences.lastSyncError(appContext)
-            syncing = SyncPreferences.isSyncing(appContext)
-            syncConsistency = SyncPreferences.lastConsistency(appContext)
-            val queueCounts = withContext(kotlinx.coroutines.Dispatchers.IO) {
-                dao.pendingOperationCount() to dao.conflictOperationCount()
-            }
-            pendingSyncCount = queueCounts.first
-            syncConflictCount = queueCounts.second
-            val now = System.currentTimeMillis()
-            if (SyncPreferences.familyId(appContext).isNotBlank() && now - lastForegroundSync >= 30_000L) {
-                SyncScheduler.enqueue(appContext)
-                lastForegroundSync = now
-            }
-            kotlinx.coroutines.delay(5000)
-        }
     }
     var selectedNav by remember { mutableStateOf(0) }
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { BabyLogDestination.entries.size })
