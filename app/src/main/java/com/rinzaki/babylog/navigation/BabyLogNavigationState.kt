@@ -62,7 +62,7 @@ internal fun rememberBabyLogNavigationState(): BabyLogNavigationState {
         }
     }
     LaunchedEffect(pagerState) {
-        snapshotFlow { pagerState.settledPage }.collect(state::onPagerSettled)
+        snapshotFlow { pagerState.settledPage }.collect { page -> state.onPagerSettled(page) }
     }
 
     return state
