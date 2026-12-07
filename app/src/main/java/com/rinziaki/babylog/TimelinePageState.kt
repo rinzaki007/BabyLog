@@ -6,9 +6,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.rinziaki.babylog.data.BabyEventEntity
-import com.rinziaki.babylog.data.BabyLogDao
-import com.rinziaki.babylog.data.BabyPhotoEntity
+import com.rinzaki.babylog.data.BabyEventEntity
+import com.rinzaki.babylog.data.BabyLogDao
+import com.rinzaki.babylog.data.BabyPhotoEntity
 import kotlinx.coroutines.CancellationException
 import java.time.Instant
 import java.time.ZoneId
