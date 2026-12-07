@@ -401,7 +401,8 @@ internal fun HomeSyncStatusCard(
     pendingCount: Int,
     conflictCount: Int,
     onToggleDetails: () -> Unit,
-    onSyncNow: () -> Unit
+    onSyncNow: () -> Unit,
+    onOpenSyncSettings: () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Surface(
@@ -463,12 +464,25 @@ internal fun HomeSyncStatusCard(
                             )
                         }
                         OutlinedButton(
-                            enabled = syncConfigured && !syncing,
-                            onClick = onSyncNow
+                            enabled = if (syncConfigured) !syncing else true,
+                            onClick = if (syncConfigured) onSyncNow else onOpenSyncSettings
                         ) {
-                            Text(if (syncing) "同步中" else "立即同步")
+                            Text(
+                                when {
+                                    !syncConfigured -> "配置同步"
+                                    syncing -> "同步中"
+                                    else -> "立即同步"
+                                }
+                            )
                         }
                     }
+                    if (!syncConfigured) {
+                        Text(
+                            "记录仅保存在本机，不会自动上传。配置 NAS 同步后，可在家长的另一台设备上共享记录。",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             "待同步 $pendingCount 项",
@@ -504,6 +518,7 @@ internal fun HomeSyncStatusCard(
                             color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.labelSmall
                         )
+                    }
                     }
                 }
             }
