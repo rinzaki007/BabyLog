@@ -208,7 +208,6 @@ private fun BabyLogApp(dao: BabyLogDao) {
         photoRevision = photoRevision
     )
     val timelineEvents = timelineState.events
-    val timelinePhotos = timelineState.photos
     val timelineLinkedPhotos = timelineState.linkedPhotos
     val timelineTotal = timelineState.total
     val timelineLoading = timelineState.loading
