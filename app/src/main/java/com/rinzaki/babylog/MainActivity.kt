@@ -26,6 +26,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -85,6 +86,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rinzaki.babylog.navigation.adaptivePageContentWidthDp
 import com.rinzaki.babylog.navigation.BabyLogDestination
 import com.rinzaki.babylog.navigation.BabyLogNavigationBar
 import com.rinzaki.babylog.ui.theme.BabyLogTheme
@@ -245,9 +247,12 @@ private fun BabyLogApp(dao: BabyLogDao) {
                 modifier = Modifier.fillMaxSize().padding(scaffoldPadding),
                 beyondViewportPageCount = 1
             ) { page ->
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                val pageContentWidth = adaptivePageContentWidthDp(maxWidth.value).dp
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(
                 state = pageListStates[page],
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.width(pageContentWidth).fillMaxSize(),
                 contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 9.dp, bottom = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(9.dp)
             ) {
@@ -401,6 +406,8 @@ private fun BabyLogApp(dao: BabyLogDao) {
                         VaccinePage(dao = dao, baby = baby, events = vaccineEvents)
                     }
 
+                }
+            }
                 }
             }
             }
