@@ -745,6 +745,7 @@ private fun BabyLogApp(dao: BabyLogDao) {
                         syncDetailLabel = if (lastSyncAt > 0L) "上次成功：" + SimpleDateFormat("yyyy年M月d日 HH时mm分", Locale.CHINA).format(Date(lastSyncAt)) else "尚无成功同步记录",
                         syncConfigured = syncConfigured,
                         syncing = syncing,
+                        hasSuccessfulSync = lastSyncAt > 0L,
                         showDetails = showSyncDetails,
                         consistency = syncConsistency,
                         syncError = syncError,

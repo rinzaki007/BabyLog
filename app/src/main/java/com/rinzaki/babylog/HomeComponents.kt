@@ -198,6 +198,19 @@ internal fun summaryPillAccessibilityLabel(label: String, value: String): String
 
 internal fun syncDetailsAccessibilityState(expanded: Boolean): String = if (expanded) "已展开" else "已收起"
 
+internal fun homeSyncDetailStatus(
+    syncConfigured: Boolean,
+    syncing: Boolean,
+    syncError: String?,
+    hasSuccessfulSync: Boolean
+): String = when {
+    !syncConfigured -> "当前仅保存在本机"
+    syncing -> "正在交换本地与云端数据…"
+    !syncError.isNullOrBlank() -> "同步遇到问题，请查看下方提示"
+    hasSuccessfulSync -> "自动同步已开启"
+    else -> "已配置家庭同步，等待首次同步"
+}
+
 @Composable
 private fun SummaryGroupLabel(emoji: String, title: String) {
     Row(
@@ -381,6 +394,7 @@ internal fun HomeSyncStatusCard(
     syncDetailLabel: String,
     syncConfigured: Boolean,
     syncing: Boolean,
+    hasSuccessfulSync: Boolean,
     showDetails: Boolean,
     consistency: String?,
     syncError: String?,
@@ -439,7 +453,7 @@ internal fun HomeSyncStatusCard(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(
-                                if (syncing) "正在交换本地与云端数据…" else "自动同步已开启",
+                                homeSyncDetailStatus(syncConfigured, syncing, syncError, hasSuccessfulSync),
                                 style = MaterialTheme.typography.bodyMedium
                             )
                             Text(

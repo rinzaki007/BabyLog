@@ -11,6 +11,19 @@ class HomeAccessibilityTest {
     }
 
     @Test
+    fun homeSyncDetailsDescribeOfflineAndFirstSyncStatesAccurately() {
+        assertEquals("当前仅保存在本机", homeSyncDetailStatus(false, false, null, false))
+        assertEquals("已配置家庭同步，等待首次同步", homeSyncDetailStatus(true, false, null, false))
+        assertEquals("自动同步已开启", homeSyncDetailStatus(true, false, null, true))
+    }
+
+    @Test
+    fun homeSyncDetailsPrioritizeActiveAndErrorStates() {
+        assertEquals("正在交换本地与云端数据…", homeSyncDetailStatus(true, true, null, true))
+        assertEquals("同步遇到问题，请查看下方提示", homeSyncDetailStatus(true, false, "network error", true))
+    }
+
+    @Test
     fun syncDetailsStateExplainsWhetherDetailsAreExpanded() {
         assertEquals("已展开", syncDetailsAccessibilityState(expanded = true))
         assertEquals("已收起", syncDetailsAccessibilityState(expanded = false))
