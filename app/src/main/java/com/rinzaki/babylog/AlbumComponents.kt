@@ -108,7 +108,6 @@ internal fun BabyAlbumSection(
     var pendingPhotoUris by remember { mutableStateOf<List<android.net.Uri>>(emptyList()) }
     var showPhotoTimePicker by remember { mutableStateOf(false) }
     var albumFilter by remember { mutableStateOf("全部") }
-    var albumGrouping by remember(baby.id) { mutableStateOf("按日期") }
     var selectedPhotoDate by remember { mutableStateOf<LocalDate?>(null) }
     var showPhotoDatePicker by remember { mutableStateOf(false) }
     var extraPhotos by remember(baby.id, photoCount) { mutableStateOf<List<BabyPhotoEntity>>(emptyList()) }
@@ -159,7 +158,7 @@ internal fun BabyAlbumSection(
             Column(Modifier.weight(1f)) {
                 Text("成长相册", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text(
-                    "共 ${photoCount} 张照片 · 按每日时间线或月龄整理",
+                    "共 ${photoCount} 张照片 · 按拍摄日期记录成长瞬间",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -186,19 +185,6 @@ internal fun BabyAlbumSection(
                         if (option == "指定日期") showPhotoDatePicker = true
                     },
                     label = { Text(option, maxLines = 1) }
-                )
-            }
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            listOf("按日期", "按月龄").forEach { option ->
-                FilterChip(
-                    selected = albumGrouping == option,
-                    onClick = { albumGrouping = option },
-                    label = { Text(option) }
                 )
             }
         }
@@ -247,7 +233,7 @@ internal fun BabyAlbumSection(
             val grouped = groupAlbumPhotos(
                 visiblePhotos,
                 baby.birthTime,
-                byAge = albumGrouping == "按月龄"
+                byAge = false
             )
             if (filteredPhotos.isEmpty()) Text(
                 if (loadedPhotos.size < photoCount) "当前已加载的照片中暂无匹配结果，可以继续加载更早的照片。" else "这个日期范围内还没有照片。",
