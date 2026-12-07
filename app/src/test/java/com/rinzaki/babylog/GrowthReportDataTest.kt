@@ -150,6 +150,9 @@ class GrowthReportDataTest {
                 event("diaper", "DIAPER", """{"urine":true}""", occurredAt = march),
                 event("growth", "GROWTH", """{"weightGrams":5200}""", occurredAt = march),
                 event("milestone", "MILESTONE", """{"milestoneTitle":"抬头"}""", occurredAt = march),
+                event("supplement", "SUPPLEMENT", """{"supplementName":"维生素D"}""", occurredAt = march),
+                event("vaccine", "VACCINE", """{"vaccineName":"疫苗A"}""", occurredAt = march),
+                event("temperature", "TEMPERATURE", """{"temperatureC":36.8}""", occurredAt = march),
                 event("deleted", "FEEDING", """{"amountMl":500}""", occurredAt = march, deletedAt = now),
                 event("future", "FEEDING", """{"amountMl":600}""", occurredAt = now + 60_000)
             ),
@@ -167,6 +170,9 @@ class GrowthReportDataTest {
         assertEquals(1, marchSummary.diaperCount)
         assertEquals(1, marchSummary.milestoneCount)
         assertEquals(1, marchSummary.growthMeasurementCount)
+        assertEquals(1, marchSummary.supplementCount)
+        assertEquals(1, marchSummary.vaccineCount)
+        assertEquals(1, marchSummary.temperatureCount)
     }
 
     @Test
