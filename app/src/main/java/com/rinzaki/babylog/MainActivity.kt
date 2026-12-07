@@ -371,109 +371,86 @@ private fun BabyLogApp(dao: BabyLogDao) {
                 contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 9.dp, bottom = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(9.dp)
             ) {
-                if (page == 0) item { HomeDashboardHeader(todayDate = todayDate, themeStyle = selectedTheme) { showAppSettings = true } }
                 if (page == 1) item { ThemePageBanner(selectedTheme, "日常记录", "喂养、护理、睡眠与成长，按时间整理", ThemeCharacterPose.TIMELINE) }
                 if (page == 2) item { ThemePageBanner(selectedTheme, "成长记录", "陪伴宝宝一点点长大", ThemeCharacterPose.GROWTH) }
                 if (page == 3) item { ThemePageBanner(selectedTheme, "照片时光", "按每日时间线，收藏成长的每个瞬间", ThemeCharacterPose.ALBUM) }
                 if (page == 4) item { ThemePageBanner(selectedTheme, "疫苗接种", "记录每一次安心守护", ThemeCharacterPose.VACCINE) }
-                if (page == 0) item {
-                    if (baby == null || editingProfile) {
-                        BabyProfileEditor(baby) { name, birthDate, sex, avatar, weight, length, head ->
-                            val now = System.currentTimeMillis()
-                            val birthTime = birthDate.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-                            scope.launch {
-                                val babyId = baby?.id ?: UUID.randomUUID().toString()
-                                val savedAvatar = persistBabyAvatar(appContext, avatar, babyId)
-                                val updatedBaby = BabyEntity(
-                                    id = babyId,
-                                    familyId = SyncPreferences.familyId(appContext).ifBlank { baby?.familyId ?: "00000000-0000-0000-0000-000000000000" },
-                                    displayName = name.trim(), birthTime = birthTime,
-                                    createdAt = baby?.createdAt ?: now, updatedAt = now,
-                                    sex = sex, avatarUri = savedAvatar, birthWeightGrams = weight,
-                                    birthLengthCm = length, birthHeadCircumferenceCm = head,
-                                    serverVersion = baby?.serverVersion
-                                )
-                                dao.upsertBaby(updatedBaby)
-                                if (SyncPreferences.familyId(appContext).isNotBlank()) {
-                                    dao.clearPendingOperations("baby", updatedBaby.id)
-                                    dao.enqueueOperation(SyncOperationEntity(UUID.randomUUID().toString(), "baby", updatedBaby.id, "upsert", babySyncPayload(updatedBaby).toString(), updatedBaby.serverVersion, now))
-                                    SyncScheduler.enqueue(appContext)
-                                }
-                                editingProfile = false
-                            }
-                        }
-                    } else BabyProfileCard(baby) { editingProfile = true }
-                }
-                if (page == 0 && baby != null) item {
-                    val stageProfile = remember(baby.birthTime) { homeStageProfile(baby.birthTime) }
-                    val shortcuts = remember(stageProfile) { orderedHomeShortcuts(stageProfile) }
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("快捷记录", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                            Spacer(Modifier.width(7.dp))
-                            Text(stageProfile.label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        shortcuts.chunked(3).forEach { rowShortcuts ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                rowShortcuts.forEach { shortcut ->
-                                    ActionCard(
-                                        shortcut.emoji,
-                                        shortcut.title,
-                                        shortcut.subtitle,
-                                        Modifier.weight(1f)
-                                    ) { addingEvent = shortcut.eventType }
-                                }
-                                if (rowShortcuts.size == 1) Spacer(Modifier.weight(1f))
-                            }
-                        }
-                    }
-                }
-                if (baby != null) {
-                    if (page == 0) item {
-                        val lastFeedingAt = remember(allEvents, feedingIntervalNow) {
-                            lastFeedingTimeToday(allEvents, feedingIntervalNow, ZoneId.systemDefault())
-                        }
-                        HomeFeedingIntervalCard(
-                            lastFeedingAt = lastFeedingAt,
-                            elapsedMinutes = lastFeedingAt?.let { ((feedingIntervalNow - it).coerceAtLeast(0L) / 60_000L) }
-                        ) { selectedNav = 1; selectedEventFilter = "喂养" }
-                    }
-                    if (page == 0) item {
-                        SleepTimerCard { startedAt, endedAt, durationMinutes ->
-                            val now = System.currentTimeMillis()
-                            val payload = JSONObject()
-                                .put("durationMinutes", durationMinutes)
-                                .put("startedAt", startedAt)
-                                .put("endedAt", endedAt)
-                                .put("source", "timer")
-                            val event = BabyEventEntity(UUID.randomUUID().toString(), baby.id, "SLEEP", startedAt, payload.toString(), null, now)
-                            scope.launch {
-                                dao.upsertEvent(event)
-                                if (SyncPreferences.familyId(appContext).isNotBlank()) {
-                                    dao.enqueueOperation(SyncOperationEntity(UUID.randomUUID().toString(), "event", event.id, "upsert", eventSyncPayload(event).toString(), event.serverVersion, now))
-                                    SyncScheduler.enqueue(appContext)
-                                }
-                            }
-                        }
-                    }
-
-                    if (page == 0) item {
-                        TodaySummary(todayEvents) { category ->
-                            selectedEventFilter = category
-                            selectedNav = 1
-                        }
-                    }
-                    if (page == 0) item {
-                        HomeTimelinePreview(
-                            events = todayEvents,
-                            onViewAll = {
-                                selectedNav = 1
-                                selectedEventFilter = "全部"
-                            },
-                            onEventClick = { viewingEvent = it }
+                if (page == 0) homePageContent(
+                    baby = baby,
+                    todayDate = todayDate,
+                    editingProfile = editingProfile,
+                    themeStyle = selectedTheme,
+                    todayEvents = todayEvents,
+                    allEvents = allEvents,
+                    feedingIntervalNow = feedingIntervalNow,
+                    syncConfigured = SyncPreferences.familyId(appContext).isNotBlank(),
+                    syncing = syncing,
+                    syncLabel = when {
+                        SyncPreferences.familyId(appContext).isBlank() -> "离线保存"
+                        syncing -> "正在同步"
+                        !syncError.isNullOrBlank() -> "同步需要检查"
+                        lastSyncAt > 0L -> "家庭同步正常"
+                        else -> "等待首次同步"
+                    },
+                    lastSyncAt = lastSyncAt,
+                    syncConsistency = syncConsistency,
+                    syncError = syncError,
+                    pendingSyncCount = pendingSyncCount,
+                    conflictCount = syncConflictCount,
+                    showSyncDetails = showSyncDetails,
+                    onOpenSettings = { showAppSettings = true },
+                    onEditProfile = { editingProfile = true },
+                    onSaveProfile = { name, birthDate, sex, avatar, weight, length, head ->
+                        val now = System.currentTimeMillis()
+                        val babyId = baby?.id ?: UUID.randomUUID().toString()
+                        val savedAvatar = persistBabyAvatar(appContext, avatar, babyId)
+                        val updatedBaby = BabyEntity(
+                            id = babyId,
+                            familyId = SyncPreferences.familyId(appContext).ifBlank { baby?.familyId ?: "00000000-0000-0000-0000-000000000000" },
+                            displayName = name.trim(),
+                            birthTime = birthDate.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(),
+                            createdAt = baby?.createdAt ?: now,
+                            updatedAt = now,
+                            sex = sex,
+                            avatarUri = savedAvatar,
+                            birthWeightGrams = weight,
+                            birthLengthCm = length,
+                            birthHeadCircumferenceCm = head,
+                            serverVersion = baby?.serverVersion
                         )
-                    }
-
+                        dao.upsertBaby(updatedBaby)
+                        if (SyncPreferences.familyId(appContext).isNotBlank()) {
+                            dao.clearPendingOperations("baby", updatedBaby.id)
+                            dao.enqueueOperation(SyncOperationEntity(UUID.randomUUID().toString(), "baby", updatedBaby.id, "upsert", babySyncPayload(updatedBaby).toString(), updatedBaby.serverVersion, now))
+                            SyncScheduler.enqueue(appContext)
+                        }
+                        editingProfile = false
+                    },
+                    onSleepTimerComplete = { startedAt, endedAt, durationMinutes ->
+                        val now = System.currentTimeMillis()
+                        val payload = JSONObject()
+                            .put("durationMinutes", durationMinutes)
+                            .put("startedAt", startedAt)
+                            .put("endedAt", endedAt)
+                            .put("source", "timer")
+                        val event = BabyEventEntity(UUID.randomUUID().toString(), baby!!.id, "SLEEP", startedAt, payload.toString(), null, now)
+                        scope.launch {
+                            dao.upsertEvent(event)
+                            if (SyncPreferences.familyId(appContext).isNotBlank()) {
+                                dao.enqueueOperation(SyncOperationEntity(UUID.randomUUID().toString(), "event", event.id, "upsert", eventSyncPayload(event).toString(), event.serverVersion, now))
+                                SyncScheduler.enqueue(appContext)
+                            }
+                        }
+                    },
+                    onAddRecord = { addingEvent = it },
+                    onSelectCategory = { category -> selectedEventFilter = category; selectedNav = 1 },
+                    onViewAll = { selectedNav = 1; selectedEventFilter = "全部" },
+                    onEventClick = { viewingEvent = it },
+                    onToggleSyncDetails = { showSyncDetails = !showSyncDetails },
+                    onSyncNow = { SyncScheduler.enqueue(appContext) },
+                    onOpenSyncSettings = { showSyncSettings = true }
+                )
+                if (baby != null) {
                     if (page == 2) item {
                         GrowthSection(baby, growthEvents)
                     }
@@ -609,32 +586,6 @@ private fun BabyLogApp(dao: BabyLogDao) {
                     }
 
                 } else if (page == 0) item { Text("创建宝宝档案后，就可以开始记录每天的生活点滴。", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                if (page == 0) item {
-                    val syncConfigured = SyncPreferences.familyId(appContext).isNotBlank()
-                    val syncLabel = when {
-                        !syncConfigured -> "离线保存"
-                        syncing -> "正在同步"
-                        !syncError.isNullOrBlank() -> "同步需要检查"
-                        lastSyncAt > 0L -> "家庭同步正常"
-                        else -> "等待首次同步"
-                    }
-                    HomeSyncStatusCard(
-                        syncLabel = syncLabel,
-                        lastSyncLabel = if (lastSyncAt > 0L) SimpleDateFormat("MM-dd HH:mm", Locale.CHINA).format(Date(lastSyncAt)) else "查看详情",
-                        syncDetailLabel = if (!syncConfigured) "离线优先 · 数据保留在本机" else if (lastSyncAt > 0L) "上次成功：" + SimpleDateFormat("yyyy年M月d日 HH时mm分", Locale.CHINA).format(Date(lastSyncAt)) else "尚无成功同步记录",
-                        syncConfigured = syncConfigured,
-                        syncing = syncing,
-                        hasSuccessfulSync = lastSyncAt > 0L,
-                        showDetails = showSyncDetails,
-                        consistency = syncConsistency,
-                        syncError = syncError,
-                        pendingCount = pendingSyncCount,
-                        conflictCount = syncConflictCount,
-                        onToggleDetails = { showSyncDetails = !showSyncDetails },
-                        onSyncNow = { SyncScheduler.enqueue(appContext) },
-                        onOpenSyncSettings = { showSyncSettings = true }
-                    )
-                }
             }
             }
         }
