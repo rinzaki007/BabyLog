@@ -33,7 +33,8 @@ internal class TimelinePageState {
         private set
     var loadMoreError by mutableStateOf<String?>(null)
         private set
-    private var retryToken by mutableStateOf(0)
+    internal var retryToken by mutableStateOf(0)
+        private set
 
     fun retry() {
         retryToken++
@@ -71,8 +72,7 @@ internal class TimelinePageState {
 
     internal suspend fun loadLinkedPhotos(
         dao: BabyLogDao,
-        babyId: String?,
-        photoRevision: String
+        babyId: String?
     ) {
         if (babyId == null || events.isEmpty()) {
             photos = emptyList()
@@ -136,7 +136,7 @@ internal fun rememberTimelinePageState(
         state.loadFirstPage(dao, babyId, startAt, endAt, eventType)
     }
     LaunchedEffect(babyId, state.events, photoRevision, state) {
-        state.loadLinkedPhotos(dao, babyId, photoRevision)
+        state.loadLinkedPhotos(dao, babyId)
     }
     return state
 }
