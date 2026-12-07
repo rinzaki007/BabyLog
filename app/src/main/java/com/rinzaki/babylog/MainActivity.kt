@@ -155,6 +155,7 @@ class MainActivity : ComponentActivity() {
 private fun BabyLogApp(dao: BabyLogDao) {
     val appContext = LocalContext.current.applicationContext
     var selectedTheme by remember { mutableStateOf(BabyLogThemePreferences.read(appContext)) }
+    val todayDate = LocalDate.now()
     val observedData = rememberBabyLogObservedData(dao, todayDate)
     val baby = observedData.baby
     val todayEvents = observedData.todayEvents
