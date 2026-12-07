@@ -202,7 +202,6 @@ private fun BabyLogApp(dao: BabyLogDao) {
     val photoRevisionFlow = remember(baby?.id) { if (baby == null) flowOf("0:0") else dao.observePhotoRevision(baby.id) }
     val photoRevision by photoRevisionFlow.collectAsState(initial = "0:0")
     var editingProfile by remember { mutableStateOf(false) }
-    var exportingGrowthReport by remember { mutableStateOf(false) }
     var showSyncSettings by remember { mutableStateOf(false) }
     var showAppSettings by remember { mutableStateOf(false) }
     var addingEvent by remember { mutableStateOf<String?>(null) }
@@ -464,28 +463,7 @@ private fun BabyLogApp(dao: BabyLogDao) {
                         }
                     }
                     if (page == 2) item {
-                        GrowthReportCard(isExporting = exportingGrowthReport) {
-                            scope.launch {
-                                exportingGrowthReport = true
-                                try {
-                                    val reportEvents = withContext(Dispatchers.IO) {
-                                        dao.getGrowthReportEvents(baby.id)
-                                    }
-                                    val reportFile = withContext(Dispatchers.IO) {
-                                        createGrowthReportPdf(appContext, baby, reportEvents)
-                                    }
-                                    shareGrowthReport(appContext, reportFile)
-                                } catch (error: Exception) {
-                                    Toast.makeText(
-                                        appContext,
-                                        "生成成长报告失败：${error.message ?: "请稍后重试"}",
-                                        Toast.LENGTH_LONG
-                                    ).show()
-                                } finally {
-                                    exportingGrowthReport = false
-                                }
-                            }
-                        }
+                        GrowthReportCard(dao = dao, baby = baby)
                     }
                     if (page == 3) item {
                         BabyAlbumPage(
