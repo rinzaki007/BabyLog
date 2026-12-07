@@ -136,6 +136,39 @@ class GrowthReportDataTest {
         assertEquals("10 个月", report.recentRecords.first { it.title == "成长里程碑" }.ageLabel)
     }
     @Test
+    fun reportBuildsMonthlyReviewsFromActualActiveEventsAndMeasurements() {
+        fun at(year: Int, month: Int, day: Int) =
+            LocalDate.of(year, month, day).atStartOfDay(zone).toInstant().toEpochMilli()
+        val january = at(2026, 1, 25)
+        val march = at(2026, 3, 5)
+        val report = buildGrowthReportData(
+            baby,
+            listOf(
+                event("feed-1", "FEEDING", """{"amountMl":90}""", occurredAt = january),
+                event("feed-2", "FEEDING", """{"amountMl":120}""", occurredAt = january + 60_000),
+                event("sleep", "SLEEP", """{"durationMinutes":75}""", occurredAt = january),
+                event("diaper", "DIAPER", """{"urine":true}""", occurredAt = march),
+                event("milestone", "MILESTONE", """{"milestoneTitle":"抬头"}""", occurredAt = march),
+                event("deleted", "FEEDING", """{"amountMl":500}""", occurredAt = march, deletedAt = now),
+                event("future", "FEEDING", """{"amountMl":600}""", occurredAt = now + 60_000)
+            ),
+            now,
+            zone
+        )
+        val januarySummary = report.periodSummaries.first { it.periodLabel == "2026年1月" }
+        val marchSummary = report.periodSummaries.first { it.periodLabel == "2026年3月" }
+
+        assertEquals(listOf("2026年1月", "2026年3月"), report.periodSummaries.map { it.periodLabel })
+        assertEquals(3, januarySummary.eventCount)
+        assertEquals(2, januarySummary.feedingCount)
+        assertEquals(210, januarySummary.recordedMilkMl)
+        assertEquals(75, januarySummary.sleepMinutes)
+        assertEquals(1, marchSummary.diaperCount)
+        assertEquals(1, marchSummary.milestoneCount)
+        assertEquals(1, marchSummary.growthMeasurementCount)
+    }
+
+    @Test
     fun reportKeepsAllFoodExplorationEntriesBeyondThirtyItems() {
         val foodEvents = (1..35).map { index ->
             event(
