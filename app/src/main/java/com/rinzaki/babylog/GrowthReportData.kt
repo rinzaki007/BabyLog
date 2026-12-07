@@ -36,7 +36,10 @@ internal data class GrowthReportPeriodSummary(
     val diaperCount: Int,
     val growthMeasurementCount: Int,
     val milestoneCount: Int,
-    val solidFoodCount: Int
+    val solidFoodCount: Int,
+    val supplementCount: Int,
+    val vaccineCount: Int,
+    val temperatureCount: Int
 )
 
 internal data class GrowthReportData(
@@ -226,22 +229,26 @@ internal fun buildGrowthReportData(
         .map { month ->
             val monthEvents = eventsByMonth[month].orEmpty()
             val monthMeasurements = measurementsByMonth[month].orEmpty()
-            val monthPayloads = monthEvents.map { event ->
-                runCatching { JSONObject(event.payloadJson) }.getOrElse { JSONObject() }
+            val monthPayloads = payloads.filter { (event, _) ->
+                YearMonth.from(Instant.ofEpochMilli(event.occurredAt).atZone(zone)) == month
             }
             fun count(type: String) = monthEvents.count { it.eventType == type }
+            fun payloadTotal(type: String, field: String) = monthPayloads
+                .filter { (event, _) -> event.eventType == type }
+                .sumOf { (_, payload) -> payload.optInt(field).coerceAtLeast(0) }
             GrowthReportPeriodSummary(
                 periodLabel = month.format(DateTimeFormatter.ofPattern("yyyy年M月", Locale.CHINA)),
                 eventCount = monthEvents.size,
                 feedingCount = count("FEEDING"),
-                recordedMilkMl = monthPayloads.filterIndexed { index, _ -> monthEvents[index].eventType == "FEEDING" }
-                    .sumOf { it.optInt("amountMl").coerceAtLeast(0) },
-                sleepMinutes = monthPayloads.filterIndexed { index, _ -> monthEvents[index].eventType == "SLEEP" }
-                    .sumOf { it.optInt("durationMinutes").coerceAtLeast(0) },
+                recordedMilkMl = payloadTotal("FEEDING", "amountMl"),
+                sleepMinutes = payloadTotal("SLEEP", "durationMinutes"),
                 diaperCount = count("DIAPER"),
                 growthMeasurementCount = monthMeasurements.size,
                 milestoneCount = count("MILESTONE"),
-                solidFoodCount = count("SOLID_FOOD")
+                solidFoodCount = count("SOLID_FOOD"),
+                supplementCount = count("SUPPLEMENT"),
+                vaccineCount = count("VACCINE"),
+                temperatureCount = count("TEMPERATURE")
             )
         }
 
