@@ -198,6 +198,12 @@ internal fun summaryPillAccessibilityLabel(label: String, value: String): String
 
 internal fun syncDetailsAccessibilityState(expanded: Boolean): String = if (expanded) "已展开" else "已收起"
 
+internal fun homeSyncActionLabel(syncConfigured: Boolean, syncing: Boolean): String = when {
+    !syncConfigured -> "配置同步"
+    syncing -> "同步中"
+    else -> "立即同步"
+}
+
 internal fun homeSyncDetailStatus(
     syncConfigured: Boolean,
     syncing: Boolean,
@@ -467,13 +473,7 @@ internal fun HomeSyncStatusCard(
                             enabled = if (syncConfigured) !syncing else true,
                             onClick = if (syncConfigured) onSyncNow else onOpenSyncSettings
                         ) {
-                            Text(
-                                when {
-                                    !syncConfigured -> "配置同步"
-                                    syncing -> "同步中"
-                                    else -> "立即同步"
-                                }
-                            )
+                            Text(homeSyncActionLabel(syncConfigured, syncing))
                         }
                     }
                     if (!syncConfigured) {
