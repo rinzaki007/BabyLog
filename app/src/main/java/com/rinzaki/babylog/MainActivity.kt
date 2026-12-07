@@ -633,7 +633,14 @@ private fun BabyLogApp(dao: BabyLogDao) {
                             TimelineEmptyStateContent(
                                 theme = selectedTheme,
                                 title = emptyState.title,
-                                description = emptyState.description
+                                description = emptyState.description,
+                                onClearFilters = if (emptyState.canClearFilters) {
+                                    {
+                                        selectedStartDate = null
+                                        selectedEndDate = null
+                                        selectedEventFilter = "全部"
+                                    }
+                                } else null
                             )
                         }
                     } else if (page == 1) itemsIndexed(timelineEvents, key = { _, event -> event.id }) { index, event ->
