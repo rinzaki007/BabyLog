@@ -172,20 +172,34 @@ internal fun BabyAlbumSection(
             }
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            listOf("全部", "近7天", "近30天", "本月", "指定日期").forEach { option ->
-                FilterChip(
-                    selected = albumFilter == option,
-                    onClick = {
-                        albumFilter = option
-                        if (option == "指定日期") showPhotoDatePicker = true
-                    },
-                    label = { Text(option, maxLines = 1) }
-                )
+        var showAlbumFilters by remember(baby.id) { mutableStateOf(false) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                if (albumFilter == "全部") "全部照片" else "筛选：$albumFilter",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f)
+            )
+            TextButton(onClick = { showAlbumFilters = !showAlbumFilters }) {
+                Text(if (showAlbumFilters) "收起筛选" else "筛选")
+            }
+        }
+        AnimatedVisibility(visible = showAlbumFilters) {
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                listOf("全部", "近7天", "近30天", "本月", "指定日期").forEach { option ->
+                    FilterChip(
+                        selected = albumFilter == option,
+                        onClick = {
+                            albumFilter = option
+                            if (option == "指定日期") showPhotoDatePicker = true
+                        },
+                        label = { Text(option, maxLines = 1) }
+                    )
+                }
             }
         }
         Row(
