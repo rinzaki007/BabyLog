@@ -23,8 +23,6 @@ internal fun TimelineEventItem(
     showDayHeader: Boolean,
     dayCount: Int,
     linkedPhotos: List<BabyPhotoEntity>,
-    dayPhotos: List<BabyPhotoEntity>,
-    showDayPhotos: Boolean,
     onEventClick: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
@@ -43,9 +41,6 @@ internal fun TimelineEventItem(
         }
         if (linkedPhotos.isNotEmpty()) {
             TimelinePhotoStrip(linkedPhotos, title = "关联照片", onPhotoClick = onPhotoClick)
-        }
-        if (showDayPhotos && dayPhotos.isNotEmpty()) {
-            TimelinePhotoStrip(dayPhotos, onPhotoClick = onPhotoClick)
         }
     }
 }

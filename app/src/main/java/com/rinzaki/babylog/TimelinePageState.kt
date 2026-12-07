@@ -10,8 +10,6 @@ import com.rinzaki.babylog.data.BabyEventEntity
 import com.rinzaki.babylog.data.BabyLogDao
 import com.rinzaki.babylog.data.BabyPhotoEntity
 import kotlinx.coroutines.CancellationException
-import java.time.Instant
-import java.time.ZoneId
 
 /**
  * Owns timeline query results, linked-photo loading, pagination, and recoverable
@@ -20,8 +18,6 @@ import java.time.ZoneId
  */
 internal class TimelinePageState {
     var events by mutableStateOf<List<BabyEventEntity>>(emptyList())
-        private set
-    var photos by mutableStateOf<List<BabyPhotoEntity>>(emptyList())
         private set
     var linkedPhotos by mutableStateOf<Map<String, List<BabyPhotoEntity>>>(emptyMap())
         private set
@@ -75,15 +71,9 @@ internal class TimelinePageState {
         babyId: String?
     ) {
         if (babyId == null || events.isEmpty()) {
-            photos = emptyList()
             linkedPhotos = emptyMap()
             return
         }
-        val zone = ZoneId.systemDefault()
-        val days = events.map { Instant.ofEpochMilli(it.occurredAt).atZone(zone).toLocalDate() }
-        val startAt = days.minOrNull()!!.atStartOfDay(zone).toInstant().toEpochMilli()
-        val endAt = days.maxOrNull()!!.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
-        photos = dao.getPhotosInRange(babyId, startAt, endAt, 300)
         val linkedByEvent = linkedMapOf<String, List<BabyPhotoEntity>>()
         events.forEach { event ->
             val linked = PhotoEventAssociation.photoIds(event).mapNotNull { photoId ->

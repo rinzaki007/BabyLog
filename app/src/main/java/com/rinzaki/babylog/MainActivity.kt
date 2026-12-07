@@ -208,22 +208,13 @@ private fun BabyLogApp(dao: BabyLogDao) {
         photoRevision = photoRevision
     )
     val timelineEvents = timelineState.events
-    val timelinePhotos = timelineState.photos
     val timelineLinkedPhotos = timelineState.linkedPhotos
     val timelineTotal = timelineState.total
     val timelineLoading = timelineState.loading
     val timelineError = timelineState.error
     val timelineLoadMoreError = timelineState.loadMoreError
-    // Pre-group once per data change instead of scanning the full lists for every row.
-    val timelinePhotosByDay = remember(timelinePhotos) {
-        timelinePhotos.groupBy { java.time.Instant.ofEpochMilli(it.takenAt).atZone(ZoneId.systemDefault()).toLocalDate() }
-    }
     val timelineDayCounts = remember(timelineEvents) {
         timelineEvents.groupingBy { java.time.Instant.ofEpochMilli(it.occurredAt).atZone(ZoneId.systemDefault()).toLocalDate() }.eachCount()
-    }
-    val lastTimelineEventIdByDay = remember(timelineEvents) {
-        timelineEvents.groupBy { java.time.Instant.ofEpochMilli(it.occurredAt).atZone(ZoneId.systemDefault()).toLocalDate() }
-            .mapValues { (_, dayEvents) -> dayEvents.last().id }
     }
 
     BabyLogTheme(style = selectedTheme) {
@@ -372,8 +363,6 @@ private fun BabyLogApp(dao: BabyLogDao) {
                             selectedTheme = selectedTheme,
                             dayCounts = timelineDayCounts,
                             linkedPhotos = timelineLinkedPhotos,
-                            photosByDay = timelinePhotosByDay,
-                            lastEventIdByDay = lastTimelineEventIdByDay,
                             onAddRecord = { recordEditorState.showRecordTypePicker = true },
                             onStartDateClick = { showStartDatePicker = true },
                             onEndDateClick = { showEndDatePicker = true },
