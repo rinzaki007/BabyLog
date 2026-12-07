@@ -221,66 +221,28 @@ private fun BabyLogApp(dao: BabyLogDao) {
     var selectedEndDate by remember { mutableStateOf<LocalDate?>(null) }
     var showStartDatePicker by remember { mutableStateOf(false) }
     var showEndDatePicker by remember { mutableStateOf(false) }
-    var timelineEvents by remember { mutableStateOf<List<BabyEventEntity>>(emptyList()) }
-    var timelinePhotos by remember { mutableStateOf<List<BabyPhotoEntity>>(emptyList()) }
-    var timelineLinkedPhotos by remember { mutableStateOf<Map<String, List<BabyPhotoEntity>>>(emptyMap()) }
-    var selectedTimelinePhoto by remember { mutableStateOf<BabyPhotoEntity?>(null) }
-    var timelineTotal by remember { mutableStateOf(0) }
-    var timelineLoading by remember { mutableStateOf(true) }
-    var timelineError by remember { mutableStateOf<String?>(null) }
-    var timelineLoadMoreError by remember { mutableStateOf<String?>(null) }
-    var timelineRetryToken by remember { mutableStateOf(0) }
     val timelineEventType = timelineEventTypeForFilter(selectedEventFilter)
     val timelineStartAt = selectedStartDate?.atStartOfDay(ZoneId.systemDefault())?.toInstant()?.toEpochMilli()
     val timelineEndAt = selectedEndDate?.plusDays(1)?.atStartOfDay(ZoneId.systemDefault())?.toInstant()?.toEpochMilli()
     LaunchedEffect(selectedEventFilter, selectedStartDate, selectedEndDate) {
         pageListStates[1].scrollToItem(0)
     }
-    LaunchedEffect(baby?.id, selectedEventFilter, selectedStartDate, selectedEndDate, eventRevision, timelineRetryToken) {
-        timelineError = null
-        timelineLoadMoreError = null
-        if (baby == null) {
-            timelineEvents = emptyList()
-            timelineTotal = 0
-            timelineLoading = false
-        } else {
-            timelineLoading = true
-            try {
-                val firstPage = dao.getTimelinePage(baby.id, timelineStartAt, timelineEndAt, timelineEventType, 100, 0)
-                val total = dao.countTimelineEvents(baby.id, timelineStartAt, timelineEndAt, timelineEventType)
-                timelineEvents = firstPage
-                timelineTotal = total
-            } catch (error: kotlinx.coroutines.CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                timelineEvents = emptyList()
-                timelineTotal = 0
-                timelineError = error.message?.takeIf { it.isNotBlank() } ?: "加载记录失败，请重试"
-            } finally {
-                timelineLoading = false
-            }
-        }
-    }
-    LaunchedEffect(baby?.id, timelineEvents, photoRevision) {
-        if (baby == null || timelineEvents.isEmpty()) {
-            timelinePhotos = emptyList()
-            timelineLinkedPhotos = emptyMap()
-        } else {
-            val zone = ZoneId.systemDefault()
-            val days = timelineEvents.map { java.time.Instant.ofEpochMilli(it.occurredAt).atZone(zone).toLocalDate() }
-            val startAt = days.minOrNull()!!.atStartOfDay(zone).toInstant().toEpochMilli()
-            val endAt = days.maxOrNull()!!.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
-            timelinePhotos = dao.getPhotosInRange(baby.id, startAt, endAt, 300)
-            val linkedByEvent = linkedMapOf<String, List<BabyPhotoEntity>>()
-            timelineEvents.forEach { event ->
-                val linked = PhotoEventAssociation.photoIds(event).mapNotNull { photoId ->
-                    dao.getPhoto(photoId)?.takeIf { it.babyId == baby.id && it.deletedAt == null }
-                }.distinctBy { it.id }
-                if (linked.isNotEmpty()) linkedByEvent[event.id] = linked
-            }
-            timelineLinkedPhotos = linkedByEvent
-        }
-    }
+    val timelineState = rememberTimelinePageState(
+        dao = dao,
+        babyId = baby?.id,
+        eventType = timelineEventType,
+        startAt = timelineStartAt,
+        endAt = timelineEndAt,
+        eventRevision = eventRevision,
+        photoRevision = photoRevision
+    )
+    val timelineEvents = timelineState.events
+    val timelinePhotos = timelineState.photos
+    val timelineLinkedPhotos = timelineState.linkedPhotos
+    val timelineTotal = timelineState.total
+    val timelineLoading = timelineState.loading
+    val timelineError = timelineState.error
+    val timelineLoadMoreError = timelineState.loadMoreError
     // Pre-group once per data change instead of scanning the full lists for every row.
     val timelinePhotosByDay = remember(timelinePhotos) {
         timelinePhotos.groupBy { java.time.Instant.ofEpochMilli(it.takenAt).atZone(ZoneId.systemDefault()).toLocalDate() }
@@ -291,33 +253,6 @@ private fun BabyLogApp(dao: BabyLogDao) {
     val lastTimelineEventIdByDay = remember(timelineEvents) {
         timelineEvents.groupBy { java.time.Instant.ofEpochMilli(it.occurredAt).atZone(ZoneId.systemDefault()).toLocalDate() }
             .mapValues { (_, dayEvents) -> dayEvents.last().id }
-    }
-    val loadMoreTimelinePage: suspend () -> Unit = {
-        val currentBaby = baby
-        if (currentBaby != null && timelineEvents.isNotEmpty()) {
-            timelineLoading = true
-            timelineLoadMoreError = null
-            try {
-                val cursor = timelineEvents.last()
-                val nextPage = dao.getTimelinePageAfter(
-                    currentBaby.id,
-                    timelineStartAt,
-                    timelineEndAt,
-                    timelineEventType,
-                    cursor.occurredAt,
-                    cursor.id,
-                    100
-                )
-                val existingIds = timelineEvents.mapTo(mutableSetOf()) { it.id }
-                timelineEvents = timelineEvents + nextPage.filterNot { it.id in existingIds }
-            } catch (error: kotlinx.coroutines.CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                timelineLoadMoreError = error.message?.takeIf { it.isNotBlank() } ?: "加载更多记录失败，请重试"
-            } finally {
-                timelineLoading = false
-            }
-        }
     }
     LaunchedEffect(Unit) {
         if (SyncPreferences.familyId(appContext).isNotBlank()) SyncScheduler.schedule(appContext)
@@ -502,8 +437,8 @@ private fun BabyLogApp(dao: BabyLogDao) {
                                 selectedEndDate = null
                                 selectedEventFilter = "全部"
                             },
-                            onRetry = { timelineRetryToken++ },
-                            onLoadMore = { scope.launch { loadMoreTimelinePage() } },
+                            onRetry = { timelineState.retry() },
+                            onLoadMore = { scope.launch { timelineState.loadMore(dao, baby?.id, timelineStartAt, timelineEndAt, timelineEventType) } },
                             onEventClick = { viewingEvent = it },
                             onEdit = { recordEditorState.editingEvent = it },
                             onDelete = { deletingEvent = it },
