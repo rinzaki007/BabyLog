@@ -479,13 +479,7 @@ private fun BabyLogApp(dao: BabyLogDao) {
                     }
 
                     if (page == 2) item {
-                        CollapsibleSection(
-                            title = "成长测量与生长曲线",
-                            description = "体重、身长 / 身高、头围及中国同月龄参考",
-                            expandedInitially = false
-                        ) {
-                            GrowthSection(baby, growthEvents)
-                        }
+                        GrowthSection(baby, growthEvents)
                     }
                     if (page == 2) item {
                         CollapsibleSection(
