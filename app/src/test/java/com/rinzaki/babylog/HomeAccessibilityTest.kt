@@ -11,6 +11,13 @@ class HomeAccessibilityTest {
     }
 
     @Test
+    fun homeSyncActionOffersSetupOfflineAndSyncWhenConfigured() {
+        assertEquals("配置同步", homeSyncActionLabel(syncConfigured = false, syncing = false))
+        assertEquals("立即同步", homeSyncActionLabel(syncConfigured = true, syncing = false))
+        assertEquals("同步中", homeSyncActionLabel(syncConfigured = true, syncing = true))
+    }
+
+    @Test
     fun homeSyncDetailsDescribeOfflineAndFirstSyncStatesAccurately() {
         assertEquals("当前仅保存在本机", homeSyncDetailStatus(false, false, null, false))
         assertEquals("已配置家庭同步，等待首次同步", homeSyncDetailStatus(true, false, null, false))
