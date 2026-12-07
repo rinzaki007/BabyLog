@@ -204,6 +204,20 @@ private class GrowthReportPdfRenderer(
         drawText("喂养：${report.feedingCount} 次 · 已记录奶量：${report.recordedMilkMl} ml")
         drawText("睡眠：${formatDuration(report.sleepMinutes)} · 日常护理：${report.diaperCount} 次")
         drawText("辅食：${report.solidFoodCount} 次 · 营养补充：${report.supplementCount} 次 · 疫苗：${report.vaccineCount} 次 · 体温：${report.temperatureCount} 次")
+        drawSection("月度成长回顾")
+        if (report.periodSummaries.isEmpty()) {
+            drawText("暂时没有可整理的月度记录。", smallPaint)
+        } else {
+            report.periodSummaries.forEach { period ->
+                drawText(period.periodLabel, boldPaint)
+                drawText(
+                    "记录 ${period.eventCount} 条 · 喂养 ${period.feedingCount} 次（${period.recordedMilkMl} ml） · 睡眠 ${formatDuration(period.sleepMinutes)} · 护理 ${period.diaperCount} 次 · 测量 ${period.growthMeasurementCount} 次 · 里程碑 ${period.milestoneCount} 个 · 辅食 ${period.solidFoodCount} 次 · 补充 ${period.supplementCount} 次 · 疫苗 ${period.vaccineCount} 次 · 体温 ${period.temperatureCount} 次",
+                    smallPaint,
+                    14f
+                )
+            }
+            drawText("仅展示有实际记录的月份；各项数量按记录日期归档，不补齐空白月份。", smallPaint)
+        }
         if (report.growthMeasurements.any { it.weightKg != null || it.lengthCm != null || it.headCircumferenceCm != null }) {
             drawSection("成长变化曲线")
             drawMeasurementChart("体重", report.growthMeasurements.mapNotNull { point -> point.weightKg?.let { point.occurredAt to it } }, "kg")
