@@ -38,19 +38,6 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-internal fun dateTimeQuickOptions(now: LocalDateTime): List<Pair<String, LocalDateTime>> {
-    // The picker displays and edits time at minute precision. Normalize quick
-    // options as well so their selected state and saved value match that precision.
-    val minuteNow = now.withSecond(0).withNano(0)
-    return listOf(
-        "现在" to minuteNow,
-        "5分钟前" to minuteNow.minusMinutes(5),
-        "15分钟前" to minuteNow.minusMinutes(15),
-        "30分钟前" to minuteNow.minusMinutes(30),
-        "1小时前" to minuteNow.minusHours(1)
-    )
-}
-
 @Composable
 internal fun DateTimeOptionDialog(
     initial: LocalDateTime,
