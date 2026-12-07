@@ -1,6 +1,7 @@
 package com.rinzaki.babylog
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,6 +21,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
@@ -47,7 +49,9 @@ internal fun RecordTypePickerSheet(
     )
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val columns = recordTypePickerColumnCount(maxWidth.value, LocalDensity.current.fontScale)
+            Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -63,7 +67,7 @@ internal fun RecordTypePickerSheet(
                 TextButton(onClick = onDismiss) { Text("取消") }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            options.chunked(2).forEach { rowOptions ->
+            options.chunked(columns).forEach { rowOptions ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -94,8 +98,9 @@ internal fun RecordTypePickerSheet(
                             }
                         }
                     }
-                    if (rowOptions.size == 1) Spacer(Modifier.weight(1f))
+                    if (rowOptions.size < columns) Spacer(Modifier.weight(1f))
                 }
+            }
             }
         }
     }
