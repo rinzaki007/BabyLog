@@ -9,6 +9,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.PaddingValues
@@ -35,7 +39,31 @@ internal fun TimelineFilterControls(
     onCategoryClick: (String) -> Unit,
     onResetClick: () -> Unit
 ) {
+    var showFilters by remember { mutableStateOf(false) }
+    val activeFilterSummary = buildList {
+        if (selectedStartDate != null || selectedEndDate != null) {
+            add(
+                listOfNotNull(
+                    selectedStartDate?.format(DateTimeFormatter.ofPattern("M月d日", Locale.CHINA)),
+                    selectedEndDate?.format(DateTimeFormatter.ofPattern("M月d日", Locale.CHINA))
+                ).joinToString(" 至 ")
+            )
+        }
+        if (selectedEventFilter != "全部") add(selectedEventFilter)
+    }.joinToString(" · ")
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                activeFilterSummary.ifBlank { "按日期和类型筛选记录" },
+                modifier = Modifier.weight(1f),
+                style = androidx.compose.material3.MaterialTheme.typography.labelMedium,
+                color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            TextButton(onClick = { showFilters = !showFilters }) {
+                Text(if (showFilters) "收起筛选" else "筛选")
+            }
+        }
+        if (showFilters) {
         androidx.compose.foundation.layout.Row(
             horizontalArrangement = Arrangement.spacedBy(7.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -84,6 +112,7 @@ internal fun TimelineFilterControls(
                     label = { Text(category) }
                 )
             }
+        }
         }
     }
 }
