@@ -41,4 +41,16 @@ class GrowthMeasurementAgeTest {
     fun identifiesMeasurementsBeforeBirth() {
         assertEquals("出生前", growthMeasurementAgeLabel(birth, at(LocalDate.of(2026, 1, 14)), zone))
     }
+    @Test
+    fun profileAgeShowsRemainingDaysAfterCompletedMonths() {
+        val lateBirth = LocalDate.of(2026, 11, 9).atTime(22, 0).atZone(zone).toInstant().toEpochMilli()
+
+        assertEquals("第 0 天", babyProfileAgeLabel(lateBirth, LocalDate.of(2026, 11, 9), zone))
+        assertEquals("第 1 天", babyProfileAgeLabel(lateBirth, LocalDate.of(2026, 11, 10), zone))
+        assertEquals("1个月", babyProfileAgeLabel(lateBirth, LocalDate.of(2026, 12, 9), zone))
+        assertEquals("1个月8天", babyProfileAgeLabel(lateBirth, LocalDate.of(2026, 12, 17), zone))
+        assertEquals("2个月", babyProfileAgeLabel(lateBirth, LocalDate.of(2027, 1, 9), zone))
+        assertEquals("出生前", babyProfileAgeLabel(lateBirth, LocalDate.of(2026, 11, 8), zone))
+    }
+
 }
