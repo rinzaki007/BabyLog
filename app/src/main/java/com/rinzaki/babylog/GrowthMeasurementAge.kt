@@ -6,8 +6,8 @@ import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
 /**
- * Counts completed calendar months, using the same month-end clamping as LocalDate.plusMonths.
- * Dates before birth are clamped to zero for age-stage filtering.
+ * Counts completed calendar months for standards and age-stage calculations.
+ * Human-readable age labels use actual days and weeks instead.
  */
 internal fun growthCompletedMonths(birthDate: LocalDate, measuredDate: LocalDate): Long {
     if (measuredDate.isBefore(birthDate)) return 0L
@@ -21,37 +21,38 @@ internal fun growthCompletedMonths(birthDate: LocalDate, measuredDate: LocalDate
     }
 }
 
+internal data class BabyAgeLabels(val dayLabel: String, val weekLabel: String)
+
 /**
- * Formats the baby's completed age on a measurement date.
- * Uses calendar months rather than an average 30-day month.
+ * The birth date is day 0; each following local calendar date increments the day count.
+ * Week age is the total day count divided into completed seven-day weeks and remaining days.
  */
+internal fun babyAgeLabels(birthDate: LocalDate, referenceDate: LocalDate): BabyAgeLabels {
+    if (referenceDate.isBefore(birthDate)) return BabyAgeLabels("出生前", "—")
+    val days = ChronoUnit.DAYS.between(birthDate, referenceDate)
+    val dayLabel = if (days == 0L) "出生当天" else "出生第 ${days} 天"
+    return BabyAgeLabels(dayLabel, "${days / 7}周${days % 7}天")
+}
+
+internal fun babyAgeLabels(
+    birthTime: Long,
+    referenceDate: LocalDate,
+    zone: ZoneId = ZoneId.systemDefault()
+): BabyAgeLabels {
+    val birthDate = Instant.ofEpochMilli(birthTime).atZone(zone).toLocalDate()
+    return babyAgeLabels(birthDate, referenceDate)
+}
+
 internal fun growthMeasurementAgeLabel(
     birthTime: Long,
     measuredAt: Long,
     zone: ZoneId = ZoneId.systemDefault()
 ): String {
-    val birthDate = Instant.ofEpochMilli(birthTime).atZone(zone).toLocalDate()
     val measuredDate = Instant.ofEpochMilli(measuredAt).atZone(zone).toLocalDate()
-    if (measuredDate.isBefore(birthDate)) return "出生前"
-
-    val months = growthCompletedMonths(birthDate, measuredDate)
-    val monthAnchor = birthDate.plusMonths(months)
-    val days = ChronoUnit.DAYS.between(monthAnchor, measuredDate)
-
-    return when {
-        months == 0L && days == 0L -> "出生当天"
-        months == 0L -> "${days}天"
-        days == 0L -> "${months}个月"
-        else -> "${months}个月${days}天"
-    }
+    val labels = babyAgeLabels(birthTime, measuredDate, zone)
+    return if (labels.weekLabel == "—") labels.dayLabel else "${labels.dayLabel} · ${labels.weekLabel}"
 }
 
-
-/**
- * Returns completed calendar days since the birth date.
- * The birth date itself is day 0; the following calendar date is day 1.
- * This uses local calendar dates, regardless of the time of birth.
- */
 internal fun birthCalendarDayNumber(
     birthTime: Long,
     referenceDate: LocalDate,
@@ -62,25 +63,11 @@ internal fun birthCalendarDayNumber(
     return ChronoUnit.DAYS.between(birthDate, referenceDate)
 }
 
-
-/**
- * Formats the age shown on the home profile card.
- * Keep day numbering before the first completed calendar month, then show
- * completed calendar months plus the remaining calendar days.
- */
 internal fun babyProfileAgeLabel(
     birthTime: Long,
     referenceDate: LocalDate,
     zone: ZoneId = ZoneId.systemDefault()
 ): String {
-    val birthDate = Instant.ofEpochMilli(birthTime).atZone(zone).toLocalDate()
-    if (referenceDate.isBefore(birthDate)) return "出生前"
-
-    val months = growthCompletedMonths(birthDate, referenceDate)
-    if (months == 0L) {
-        return "第 ${birthCalendarDayNumber(birthTime, referenceDate, zone)} 天"
-    }
-
-    val measuredAt = referenceDate.atStartOfDay(zone).toInstant().toEpochMilli()
-    return growthMeasurementAgeLabel(birthTime, measuredAt, zone)
+    val labels = babyAgeLabels(birthTime, referenceDate, zone)
+    return if (labels.weekLabel == "—") labels.dayLabel else "${labels.dayLabel} · ${labels.weekLabel}"
 }
