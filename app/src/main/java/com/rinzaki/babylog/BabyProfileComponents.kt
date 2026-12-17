@@ -325,6 +325,10 @@ private fun Avatar(uri: String?, size: Int) {
 internal fun BabyProfileCard(baby: BabyEntity, onEdit: () -> Unit) {
     val today = LocalDate.now()
     val ageLabels = babyAgeLabels(baby.birthTime, today, ZoneId.systemDefault())
+    val birthDate = java.time.Instant.ofEpochMilli(baby.birthTime)
+        .atZone(ZoneId.systemDefault())
+        .toLocalDate()
+        .format(DateTimeFormatter.ofPattern("yyyy-MM-dd", Locale.getDefault()))
     Card(
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
