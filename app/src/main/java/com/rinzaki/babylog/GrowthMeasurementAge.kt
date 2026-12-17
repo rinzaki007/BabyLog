@@ -61,3 +61,26 @@ internal fun birthCalendarDayNumber(
     if (referenceDate.isBefore(birthDate)) return 0L
     return ChronoUnit.DAYS.between(birthDate, referenceDate)
 }
+
+
+/**
+ * Formats the age shown on the home profile card.
+ * Keep day numbering before the first completed calendar month, then show
+ * completed calendar months plus the remaining calendar days.
+ */
+internal fun babyProfileAgeLabel(
+    birthTime: Long,
+    referenceDate: LocalDate,
+    zone: ZoneId = ZoneId.systemDefault()
+): String {
+    val birthDate = Instant.ofEpochMilli(birthTime).atZone(zone).toLocalDate()
+    if (referenceDate.isBefore(birthDate)) return "出生前"
+
+    val months = growthCompletedMonths(birthDate, referenceDate)
+    if (months == 0L) {
+        return "第 ${birthCalendarDayNumber(birthTime, referenceDate, zone)} 天"
+    }
+
+    val measuredAt = referenceDate.atStartOfDay(zone).toInstant().toEpochMilli()
+    return growthMeasurementAgeLabel(birthTime, measuredAt, zone)
+}
