@@ -11,25 +11,25 @@ class GrowthMeasurementAgeTest {
     private val birth = at(LocalDate.of(2026, 1, 15))
 
     @Test
-    fun formatsAgeUsingCompletedCalendarMonths() {
-        assertEquals("出生当天", growthMeasurementAgeLabel(birth, birth, zone))
-        assertEquals("14天", growthMeasurementAgeLabel(birth, at(LocalDate.of(2026, 1, 29)), zone))
-        assertEquals("1个月", growthMeasurementAgeLabel(birth, at(LocalDate.of(2026, 2, 15)), zone))
-        assertEquals("1个月3天", growthMeasurementAgeLabel(birth, at(LocalDate.of(2026, 2, 18)), zone))
+    fun formatsAgeAsCalendarDaysAndCompletedWeeks() {
+        assertEquals("出生当天 · 0周0天", growthMeasurementAgeLabel(birth, birth, zone))
+        assertEquals("出生第 1 天 · 0周1天", growthMeasurementAgeLabel(birth, at(LocalDate.of(2026, 1, 16)), zone))
+        assertEquals("出生第 14 天 · 2周0天", growthMeasurementAgeLabel(birth, at(LocalDate.of(2026, 1, 29)), zone))
+        assertEquals("出生第 31 天 · 4周3天", growthMeasurementAgeLabel(birth, at(LocalDate.of(2026, 2, 15)), zone))
+        assertEquals("出生第 34 天 · 4周6天", growthMeasurementAgeLabel(birth, at(LocalDate.of(2026, 2, 18)), zone))
     }
 
     @Test
-    fun handlesMonthEndBirthdaysWithoutUsingThirtyDayApproximation() {
+    fun monthLengthDoesNotAffectDayAndWeekAge() {
         val monthEndBirth = at(LocalDate.of(2026, 1, 31))
-        assertEquals("27天", growthMeasurementAgeLabel(monthEndBirth, at(LocalDate.of(2026, 2, 27)), zone))
-        assertEquals("1个月", growthMeasurementAgeLabel(monthEndBirth, at(LocalDate.of(2026, 2, 28)), zone))
-        assertEquals("2个月", growthMeasurementAgeLabel(monthEndBirth, at(LocalDate.of(2026, 3, 31)), zone))
+        assertEquals("出生第 27 天 · 3周6天", growthMeasurementAgeLabel(monthEndBirth, at(LocalDate.of(2026, 2, 27)), zone))
+        assertEquals("出生第 28 天 · 4周0天", growthMeasurementAgeLabel(monthEndBirth, at(LocalDate.of(2026, 2, 28)), zone))
+        assertEquals("出生第 59 天 · 8周3天", growthMeasurementAgeLabel(monthEndBirth, at(LocalDate.of(2026, 3, 31)), zone))
     }
 
     @Test
-    fun countsCompletedCalendarDaysStartingTheDayAfterBirth() {
+    fun countsCalendarDaysStartingTheDayAfterBirthRegardlessOfBirthTime() {
         val lateBirth = LocalDate.of(2026, 11, 9).atTime(22, 0).atZone(zone).toInstant().toEpochMilli()
-
         assertEquals(0L, birthCalendarDayNumber(lateBirth, LocalDate.of(2026, 11, 9), zone))
         assertEquals(1L, birthCalendarDayNumber(lateBirth, LocalDate.of(2026, 11, 10), zone))
         assertEquals(21L, birthCalendarDayNumber(lateBirth, LocalDate.of(2026, 11, 30), zone))
@@ -38,7 +38,17 @@ class GrowthMeasurementAgeTest {
     }
 
     @Test
-    fun identifiesMeasurementsBeforeBirth() {
+    fun homeProfileAndGrowthLabelsShareTheSameDayAndWeekConvention() {
+        val lateBirth = LocalDate.of(2026, 11, 9).atTime(22, 0).atZone(zone).toInstant().toEpochMilli()
+        val labels = babyAgeLabels(lateBirth, LocalDate.of(2026, 12, 17), zone)
+        assertEquals("出生第 38 天", labels.dayLabel)
+        assertEquals("5周3天", labels.weekLabel)
+        assertEquals("出生第 38 天 · 5周3天", babyProfileAgeLabel(lateBirth, LocalDate.of(2026, 12, 17), zone))
+    }
+
+    @Test
+    fun identifiesDatesBeforeBirth() {
         assertEquals("出生前", growthMeasurementAgeLabel(birth, at(LocalDate.of(2026, 1, 14)), zone))
+        assertEquals(BabyAgeLabels("出生前", "—"), babyAgeLabels(LocalDate.of(2026, 1, 15), LocalDate.of(2026, 1, 14)))
     }
 }

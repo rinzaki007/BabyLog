@@ -7,7 +7,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
-import java.time.temporal.ChronoUnit
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -76,14 +75,8 @@ internal fun buildGrowthReportData(
     val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
     val birthDate = Instant.ofEpochMilli(baby.birthTime).atZone(zone).toLocalDate()
     fun ageLabelAt(date: LocalDate): String {
-        if (date.isBefore(birthDate)) return "出生前"
-        if (date == birthDate) return "出生当天"
-        val completedMonths = growthCompletedMonths(birthDate, date)
-        return when {
-            completedMonths < 1 -> "${ChronoUnit.DAYS.between(birthDate, date).coerceAtLeast(0)} 天"
-            completedMonths < 12 -> "${completedMonths} 个月"
-            else -> "${completedMonths / 12} 岁${completedMonths % 12} 个月"
-        }
+        val labels = babyAgeLabels(birthDate, date)
+        return if (labels.weekLabel == "—") labels.dayLabel else "${labels.dayLabel} · ${labels.weekLabel}"
     }
     val ageLabel = ageLabelAt(today)
     val active = events.asSequence()
