@@ -324,7 +324,7 @@ private fun Avatar(uri: String?, size: Int) {
 @Composable
 internal fun BabyProfileCard(baby: BabyEntity, onEdit: () -> Unit) {
     val today = LocalDate.now()
-    val ageText = babyProfileAgeLabel(baby.birthTime, today, ZoneId.systemDefault())
+    val ageLabels = babyAgeLabels(baby.birthTime, today, ZoneId.systemDefault())
     Card(
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
@@ -351,7 +351,7 @@ internal fun BabyProfileCard(baby: BabyEntity, onEdit: () -> Unit) {
                         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f)
                     ) {
                         Text(
-                            "${baby.sex ?: "宝宝"} · $ageText",
+                            "${baby.sex ?: "宝宝"} · ${ageLabels.dayLabel}",
                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
@@ -359,7 +359,7 @@ internal fun BabyProfileCard(baby: BabyEntity, onEdit: () -> Unit) {
                         )
                     }
                     Text(
-                        "出生于 $birthDate",
+                        "${ageLabels.weekLabel} · 出生于 $birthDate",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1
