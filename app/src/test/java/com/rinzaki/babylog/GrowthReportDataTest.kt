@@ -47,7 +47,7 @@ class GrowthReportDataTest {
         assertEquals(2, report.growthMeasurements.size)
         assertTrue(report.growthMeasurements.first().isBirthMeasurement)
         assertEquals(3.2, report.growthMeasurements.first().weightKg!!, 0.001)
-        assertEquals("出生当天", report.growthMeasurements.first().ageLabel)
+        assertEquals("出生当天 · 0周0天", report.growthMeasurements.first().ageLabel)
         assertEquals(6.5, report.growthMeasurements.last().weightKg!!, 0.001)
         assertEquals("出生第 304 天 · 43周3天", report.growthMeasurements.last().ageLabel)
         assertEquals(1, report.eventCount)
