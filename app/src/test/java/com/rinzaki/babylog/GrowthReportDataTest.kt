@@ -43,13 +43,13 @@ class GrowthReportDataTest {
             zone
         )
 
-        assertEquals("10 个月", report.ageLabel)
+        assertEquals("出生第 304 天 · 43周3天", report.ageLabel)
         assertEquals(2, report.growthMeasurements.size)
         assertTrue(report.growthMeasurements.first().isBirthMeasurement)
         assertEquals(3.2, report.growthMeasurements.first().weightKg!!, 0.001)
         assertEquals("出生当天", report.growthMeasurements.first().ageLabel)
         assertEquals(6.5, report.growthMeasurements.last().weightKg!!, 0.001)
-        assertEquals("10 个月", report.growthMeasurements.last().ageLabel)
+        assertEquals("出生第 304 天 · 43周3天", report.growthMeasurements.last().ageLabel)
         assertEquals(1, report.eventCount)
     }
 
@@ -71,8 +71,8 @@ class GrowthReportDataTest {
             zone
         )
 
-        assertEquals("27 天", beforeFirstCompletedMonth.ageLabel)
-        assertEquals("1 个月", onFirstCompletedMonth.ageLabel)
+        assertEquals("出生第 27 天 · 3周6天", beforeFirstCompletedMonth.ageLabel)
+        assertEquals("出生第 28 天 · 4周0天", onFirstCompletedMonth.ageLabel)
     }
 
     @Test
@@ -131,9 +131,9 @@ class GrowthReportDataTest {
         assertEquals(1, report.vaccineCount)
         assertEquals(1, report.temperatureCount)
         assertEquals("第一次翻身", report.milestones.first().title)
-        assertEquals("10 个月", report.milestones.first().ageLabel)
-        assertTrue(report.foodExploration.any { it.contains("米粉") && it.contains("首次") && it.contains("最近") && it.contains("10 个月") })
-        assertEquals("10 个月", report.recentRecords.first { it.title == "成长里程碑" }.ageLabel)
+        assertEquals("出生第 304 天 · 43周3天", report.milestones.first().ageLabel)
+        assertTrue(report.foodExploration.any { it.contains("米粉") && it.contains("首次") && it.contains("最近") && it.contains("出生第 304 天 · 43周3天") })
+        assertEquals("出生第 304 天 · 43周3天", report.recentRecords.first { it.title == "成长里程碑" }.ageLabel)
     }
     @Test
     fun reportBuildsMonthlyReviewsFromActualActiveEventsAndMeasurements() {
