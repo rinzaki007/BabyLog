@@ -323,11 +323,8 @@ private fun Avatar(uri: String?, size: Int) {
 
 @Composable
 internal fun BabyProfileCard(baby: BabyEntity, onEdit: () -> Unit) {
-    val birthDate = java.time.Instant.ofEpochMilli(baby.birthTime).atZone(ZoneId.systemDefault()).toLocalDate()
     val today = LocalDate.now()
-    val days = birthCalendarDayNumber(baby.birthTime, today, ZoneId.systemDefault())
-    val months = java.time.temporal.ChronoUnit.MONTHS.between(birthDate, today).coerceAtLeast(0)
-    val ageText = if (months < 1) "第 $days 天" else "$months 个月"
+    val ageText = babyProfileAgeLabel(baby.birthTime, today, ZoneId.systemDefault())
     Card(
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
