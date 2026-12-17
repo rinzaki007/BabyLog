@@ -535,7 +535,7 @@ internal fun GrowthSection(
                         GrowthChartLegendItem("更宽参考范围（P3–P97）", chartPrimary.copy(alpha = 0.15f), LegendMark.BAND)
                     }
                     Text(
-                        "中国标准 WS/T 423—2022。按出生日期计算月龄；早产儿矫正月龄暂未纳入。身长/身高按官方年龄段口径。仅供趋势参考，不作诊断。",
+                        "中国标准 WS/T 423—2022。测量记录年龄统一显示日龄与周龄；中国标准百分位仍按标准规定的月龄口径匹配。早产儿矫正月龄暂未纳入。身长/身高按官方年龄段口径。仅供趋势参考，不作诊断。",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
