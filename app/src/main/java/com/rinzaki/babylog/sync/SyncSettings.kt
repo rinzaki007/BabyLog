@@ -37,6 +37,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.rinzaki.babylog.AppUpdateSection
 import com.rinzaki.babylog.FeedingPreferences
+import com.rinzaki.babylog.syncRequiresAuthentication
 import com.rinzaki.babylog.data.BabyLogDao
 import com.rinzaki.babylog.data.SyncOperationEntity
 import kotlinx.coroutines.Dispatchers
@@ -61,14 +62,15 @@ fun SyncSettingsDialog(dao: BabyLogDao, onDismiss: () -> Unit) {
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
     var server by remember { mutableStateOf(SyncPreferences.server(context)) }
-    var accountIdentifier by remember { mutableStateOf("") }
+    var accountIdentifier by remember { mutableStateOf(SyncPreferences.accountEmail(context)) }
     var password by remember { mutableStateOf("") }
-    var message by remember { mutableStateOf("BabyLog 默认离线使用。登录同一个账号，即可在多台设备间自动同步数据。") }
+    val authenticationExpired = syncRequiresAuthentication(SyncPreferences.lastSyncError(context))
+    var message by remember { mutableStateOf(if (authenticationExpired) "NAS 登录凭证已过期。请使用原账号重新登录；本机记录、待同步队列和家庭归属都会保留。" else "BabyLog 默认离线使用。登录同一个账号，即可在多台设备间自动同步数据。") }
     var busy by remember { mutableStateOf(false) }
     var token by remember { mutableStateOf(SyncPreferences.token(context)) }
     var accountEmail by remember { mutableStateOf(SyncPreferences.accountEmail(context)) }
     var editingServer by remember { mutableStateOf(SyncPreferences.server(context).isBlank()) }
-    var showAccountForm by remember { mutableStateOf(SyncPreferences.token(context).isBlank()) }
+    var showAccountForm by remember { mutableStateOf(SyncPreferences.token(context).isBlank() || authenticationExpired) }
     var pendingCount by remember { mutableStateOf(0) }
     var conflictCount by remember { mutableStateOf(0) }
     var cloudOnlyPhotoCount by remember { mutableStateOf(0) }
@@ -94,7 +96,7 @@ fun SyncSettingsDialog(dao: BabyLogDao, onDismiss: () -> Unit) {
     var feedingSectionExpanded by remember { mutableStateOf(false) }
     var photoSectionExpanded by remember { mutableStateOf(false) }
     var syncSectionExpanded by remember { mutableStateOf(false) }
-    var serverAccountExpanded by remember { mutableStateOf(SyncPreferences.token(context).isBlank()) }
+    var serverAccountExpanded by remember { mutableStateOf(SyncPreferences.token(context).isBlank() || authenticationExpired) }
 
     fun updateFeedingMethod(method: String, enabled: Boolean) {
         val enabledCount = listOf(showBreastMilk, showFormula, showMixed).count { it }
@@ -157,11 +159,15 @@ fun SyncSettingsDialog(dao: BabyLogDao, onDismiss: () -> Unit) {
             token = SyncPreferences.token(context)
             accountEmail = SyncPreferences.accountEmail(context)
             server = SyncPreferences.server(context)
-            if (token.isNotBlank()) {
+            if (actionSucceeded && token.isNotBlank()) {
                 showAccountForm = false
                 editingServer = false
                 password = ""
-            } else if (server.isNotBlank()) {
+            } else if (syncRequiresAuthentication(SyncPreferences.lastSyncError(context))) {
+                // Keep the re-login form visible while the expired session is still active.
+                showAccountForm = true
+                serverAccountExpanded = true
+            } else if (token.isBlank() && server.isNotBlank()) {
                 showAccountForm = true
             }
             refreshSyncStatus()
@@ -557,7 +563,10 @@ fun SyncSettingsDialog(dao: BabyLogDao, onDismiss: () -> Unit) {
                 }
 
                 if (token.isBlank() || showAccountForm) {
-                    Text("账号登录", fontWeight = FontWeight.SemiBold)
+                    Text(if (authenticationExpired) "重新登录 NAS 账号" else "账号登录", fontWeight = FontWeight.SemiBold)
+                    if (authenticationExpired) {
+                        Text("账号和服务器地址无需重新配置。输入原账号密码即可签发新凭证，原有本地数据不会清空。", style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+                    }
                     OutlinedTextField(
                         value = accountIdentifier,
                         onValueChange = { accountIdentifier = it },
