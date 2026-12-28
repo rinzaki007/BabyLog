@@ -198,8 +198,12 @@ internal fun summaryPillAccessibilityLabel(label: String, value: String): String
 
 internal fun syncDetailsAccessibilityState(expanded: Boolean): String = if (expanded) "已展开" else "已收起"
 
-internal fun homeSyncActionLabel(syncConfigured: Boolean, syncing: Boolean): String = when {
+internal fun syncRequiresAuthentication(syncError: String?): Boolean =
+    Regex("HTTP\\s+401", RegexOption.IGNORE_CASE).containsMatchIn(syncError.orEmpty())
+
+internal fun homeSyncActionLabel(syncConfigured: Boolean, syncing: Boolean, authRequired: Boolean = false): String = when {
     !syncConfigured -> "配置同步"
+    authRequired -> "重新登录"
     syncing -> "同步中"
     else -> "立即同步"
 }
@@ -211,6 +215,7 @@ internal fun homeSyncDetailStatus(
     hasSuccessfulSync: Boolean
 ): String = when {
     !syncConfigured -> "当前仅保存在本机"
+    syncRequiresAuthentication(syncError) -> "登录凭证已过期，请重新登录以恢复同步"
     syncing -> "正在交换本地与云端数据…"
     !syncError.isNullOrBlank() -> "同步遇到问题，请查看下方提示"
     hasSuccessfulSync -> "自动同步已开启"
@@ -458,6 +463,7 @@ internal fun HomeSyncStatusCard(
                     Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
+                    val authRequired = syncRequiresAuthentication(syncError)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(
@@ -471,10 +477,10 @@ internal fun HomeSyncStatusCard(
                             )
                         }
                         OutlinedButton(
-                            enabled = if (syncConfigured) !syncing else true,
-                            onClick = if (syncConfigured) onSyncNow else onOpenSyncSettings
+                            enabled = if (syncConfigured && !authRequired) !syncing else true,
+                            onClick = if (!syncConfigured || authRequired) onOpenSyncSettings else onSyncNow
                         ) {
-                            Text(homeSyncActionLabel(syncConfigured, syncing))
+                            Text(homeSyncActionLabel(syncConfigured, syncing, authRequired))
                         }
                     }
                     if (!syncConfigured) {
