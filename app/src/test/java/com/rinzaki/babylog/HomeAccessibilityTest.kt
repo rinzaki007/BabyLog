@@ -14,7 +14,15 @@ class HomeAccessibilityTest {
     fun homeSyncActionOffersSetupOfflineAndSyncWhenConfigured() {
         assertEquals("配置同步", homeSyncActionLabel(syncConfigured = false, syncing = false))
         assertEquals("立即同步", homeSyncActionLabel(syncConfigured = true, syncing = false))
+        assertEquals("重新登录", homeSyncActionLabel(syncConfigured = true, syncing = false, authRequired = true))
         assertEquals("同步中", homeSyncActionLabel(syncConfigured = true, syncing = true))
+    }
+
+    @Test
+    fun expiredCredentialsAreRecognizedAndPrioritizedInHomeSyncStatus() {
+        assertEquals(true, syncRequiresAuthentication("HTTP 401: 登录凭证无效或已过期"))
+        assertEquals(false, syncRequiresAuthentication("HTTP 403: 无权访问该家庭"))
+        assertEquals("登录凭证已过期，请重新登录以恢复同步", homeSyncDetailStatus(true, false, "HTTP 401: expired", true))
     }
 
     @Test
